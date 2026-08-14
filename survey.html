@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<title>问卷调查</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Google Sans', 'Roboto', Arial, 'Microsoft YaHei', sans-serif;
+    background: #f0f4f9;
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+  }
+  .container {
+    width: 100%; max-width: 640px;
+    padding: 40px 40px 32px;
+    background: #fff;
+    border: 1px solid #dadce0; border-radius: 8px;
+    margin: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  .logo { text-align: center; margin-bottom: 20px; }
+  .logo svg { width: 48px; height: 48px; }
+  .survey-title { font-size: 20px; font-weight: 500; color: #202124; text-align: center; margin-bottom: 4px; }
+  .survey-desc { font-size: 14px; color: #5f6368; text-align: center; margin-bottom: 24px; }
+  .progress-bar {
+    height: 4px; background: #e8eaed; border-radius: 2px;
+    margin-bottom: 28px; overflow: hidden;
+  }
+  .progress-fill { height: 100%; background: #1a73e8; transition: width 0.3s; border-radius: 2px; }
+  .question { margin-bottom: 24px; }
+  .question-num { font-size: 12px; color: #5f6368; margin-bottom: 6px; }
+  .question-text { font-size: 16px; font-weight: 400; color: #202124; line-height: 1.5; margin-bottom: 16px; }
+  .question-required { color: #d93025; margin-left: 2px; }
+  .options { display: flex; flex-direction: column; gap: 6px; }
+  .option {
+    display: flex; align-items: center; padding: 10px 14px;
+    border-radius: 8px; cursor: pointer; transition: background 0.15s;
+    border: 1px solid #dadce0; background: #fff;
+    width: 100%; text-align: left; font-size: 14px;
+    color: #202124; font-family: inherit;
+  }
+  .option:hover { background: #f8f9fa; border-color: #c4c7c8; }
+  .option.selected { background: #e8f0fe; border-color: #1a73e8; }
+  .option .radio, .option .check {
+    width: 18px; height: 18px; border: 2px solid #5f6368;
+    margin-right: 12px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .option .radio { border-radius: 50%; }
+  .option .check { border-radius: 2px; }
+  .option.selected .radio { border-color: #1a73e8; }
+  .option.selected .check { border-color: #1a73e8; background: #1a73e8; }
+  .option.selected .radio::after {
+    content: ''; width: 8px; height: 8px;
+    background: #1a73e8; border-radius: 50%;
+  }
+  .option.selected .check::after {
+    content: ''; width: 14px; height: 14px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z'/%3E%3C/svg%3E") center/contain no-repeat;
+  }
+  .text-input {
+    width: 100%; padding: 10px 14px; border: 1px solid #dadce0;
+    border-radius: 8px; font-size: 14px; font-family: inherit;
+    outline: none; transition: border-color 0.15s;
+  }
+  .text-input:focus { border-color: #1a73e8; box-shadow: 0 0 0 2px rgba(26,115,232,0.2); }
+  .other-input {
+    width: 100%; padding: 8px 12px; border: 1px solid #dadce0;
+    border-radius: 6px; font-size: 13px; font-family: inherit;
+    outline: none; margin-top: 6px; display: none;
+  }
+  .other-input.show { display: block; }
+  .other-input:focus { border-color: #1a73e8; }
+  .actions { display: flex; justify-content: space-between; align-items: center; margin-top: 28px; }
+  .btn {
+    padding: 10px 24px; border-radius: 4px; font-size: 14px;
+    font-weight: 500; cursor: pointer; font-family: inherit;
+    transition: background 0.15s; border: none;
+  }
+  .btn-primary { background: #1a73e8; color: #fff; }
+  .btn-primary:hover { background: #1669d0; }
+  .btn-primary:disabled { background: #a8c7fa; cursor: not-allowed; }
+  .btn-secondary { background: #fff; color: #1a73e8; border: 1px solid #dadce0; }
+  .btn-secondary:hover { background: #f1f3f4; }
+  .error { color: #d93025; font-size: 13px; margin-top: 8px; display: none; }
+  .error.show { display: block; }
+  .page-indicator { font-size: 13px; color: #5f6368; }
+  .username-field { margin-bottom: 20px; }
+  .username-field label { display: block; font-size: 13px; color: #5f6368; margin-bottom: 4px; }
+  .username-field input { width: 100%; padding: 10px 14px; border: 1px solid #dadce0; border-radius: 8px; font-size: 14px; font-family: inherit; outline: none; }
+  .username-field input:focus { border-color: #1a73e8; box-shadow: 0 0 0 2px rgba(26,115,232,0.2); }
+  .pwd-gate { text-align: center; }
+  .pwd-gate h3 { font-size: 18px; font-weight: 400; color: #202124; margin-bottom: 16px; }
+  .pwd-gate input { width: 100%; padding: 10px 14px; border: 1px solid #dadce0; border-radius: 8px; font-size: 14px; font-family: inherit; outline: none; margin-bottom: 12px; }
+  .pwd-gate input:focus { border-color: #1a73e8; box-shadow: 0 0 0 2px rgba(26,115,232,0.2); }
+  .pwd-gate .btn { width: 100%; }
+  .modal-overlay {
+    display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5); z-index: 1000;
+    align-items: center; justify-content: center;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: #fff; border-radius: 8px; padding: 32px;
+    max-width: 420px; width: 90%; text-align: center;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.2);
+  }
+  .modal-icon { width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 32px; }
+  .modal-icon.success { background: #e6f4ea; color: #34a853; }
+  .modal-icon.error { background: #fce8e6; color: #ea4335; }
+  .modal p { font-size: 14px; color: #5f6368; line-height: 1.5; }
+  .modal .countdown { font-size: 13px; color: #1a73e8; margin-top: 12px; }
+  @media (max-width: 480px) {
+    .container { padding: 24px 16px; margin: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 密码门禁 -->
+<div class="container" id="pwdGate" style="display:none">
+  <div class="logo">
+    <svg viewBox="0 0 75 75" xmlns="http://www.w3.org/2000/svg" width="48" height="48">
+      <circle cx="37.5" cy="37.5" r="37.5" fill="#1a73e8"/>
+      <text x="37.5" y="48" text-anchor="middle" fill="white" font-size="32" font-family="Arial,sans-serif">?</text>
+    </svg>
+  </div>
+  <div class="pwd-gate">
+    <h3 id="pwdGateTitle">此问卷需要密码</h3>
+    <input type="password" id="pwdGateInput" placeholder="请输入访问密码" onkeydown="if(event.key==='Enter')checkPwd()">
+    <div class="error" id="pwdGateError"></div>
+    <button class="btn btn-primary" onclick="checkPwd()" id="pwdGateBtn">验证</button>
+  </div>
+</div>
+
+<!-- 问卷主体 -->
+<div class="container" id="surveyContainer" style="display:none">
+  <div class="logo">
+    <svg viewBox="0 0 75 75" xmlns="http://www.w3.org/2000/svg" width="48" height="48">
+      <circle cx="37.5" cy="37.5" r="37.5" fill="#1a73e8"/>
+      <text x="37.5" y="48" text-anchor="middle" fill="white" font-size="32" font-family="Arial,sans-serif">?</text>
+    </svg>
+  </div>
+  <div class="survey-title" id="surveyTitle"></div>
+  <div class="survey-desc" id="surveyDesc"></div>
+  <div class="username-field" id="usernameField" style="display:none">
+    <label for="usernameInput">请输入您的用户名</label>
+    <input type="text" id="usernameInput" placeholder="用户名（必填）">
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+  <div id="questionArea"></div>
+  <div class="actions">
+    <button class="btn btn-secondary" id="btnPrev" style="display:none" onclick="prevQuestion()">上一步</button>
+    <span class="page-indicator" id="pageIndicator"></span>
+    <button class="btn btn-primary" id="btnNext" onclick="nextQuestion()">下一步</button>
+  </div>
+  <div class="error" id="error"></div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="modal"></div>
+</div>
+
+<script>
+var urlParams = new URLSearchParams(window.location.search);
+var itemId = urlParams.get('id');
+var lang = urlParams.get('lang') || 'zh-CN';
+
+var T = {
+  'zh-CN': {
+    prev: '上一步', next: '下一步', submit: '提交',
+    errorRequired: '此题必答', errorLimit: '已达到答题次数上限',
+    thanks: '感谢您的作答', notFound: '问卷不存在',
+    page: '第 {0} / {1} 题', loading: '加载中...', errorLoad: '加载问卷失败',
+    redirecting: '{0} 秒后自动返回语言选择页面...',
+    close: '关闭', backHome: '返回语言选择',
+    errorTitle: '提示', networkError: '网络错误，请重试',
+    pwdGateTitle: '此问卷需要密码', pwdGatePlaceholder: '请输入访问密码',
+    pwdGateBtn: '验证', pwdError: '密码错误',
+    usernameLabel: '请输入您的用户名', usernamePlaceholder: '用户名（必填）',
+    usernameRequired: '请填写用户名', otherPlaceholder: '请填写其他内容'
+  },
+  'zh-TW': {
+    prev: '上一步', next: '下一步', submit: '提交',
+    errorRequired: '此題必答', errorLimit: '已達到答題次數上限',
+    thanks: '感謝您的作答', notFound: '問卷不存在',
+    page: '第 {0} / {1} 題', loading: '載入中...', errorLoad: '載入問卷失敗',
+    redirecting: '{0} 秒後自動返回語言選擇頁面...',
+    close: '關閉', backHome: '返回語言選擇',
+    errorTitle: '提示', networkError: '網路錯誤，請重試',
+    pwdGateTitle: '此問卷需要密碼', pwdGatePlaceholder: '請輸入訪問密碼',
+    pwdGateBtn: '驗證', pwdError: '密碼錯誤',
+    usernameLabel: '請輸入您的用戶名', usernamePlaceholder: '用戶名（必填）',
+    usernameRequired: '請填寫用戶名', otherPlaceholder: '請填寫其他內容'
+  },
+  'en': {
+    prev: 'Back', next: 'Next', submit: 'Submit',
+    errorRequired: 'This question is required', errorLimit: 'Submission limit reached',
+    thanks: 'Thank you for your response', notFound: 'Survey not found',
+    page: 'Question {0} / {1}', loading: 'Loading...', errorLoad: 'Failed to load survey',
+    redirecting: 'Redirecting to language selection in {0} seconds...',
+    close: 'Close', backHome: 'Back to Language Selection',
+    errorTitle: 'Notice', networkError: 'Network error, please retry',
+    pwdGateTitle: 'This survey requires a password', pwdGatePlaceholder: 'Enter access password',
+    pwdGateBtn: 'Verify', pwdError: 'Incorrect password',
+    usernameLabel: 'Please enter your username', usernamePlaceholder: 'Username (required)',
+    usernameRequired: 'Please enter your username', otherPlaceholder: 'Please specify'
+  }
+};
+var t = T[lang] || T['zh-CN'];
+
+var surveyData = null;
+var currentQ = 0;
+var answers = {};
+var otherTexts = {};
+var countdownTimer = null;
+var username = '';
+
+function getData() {
+	  return fetch('/api/item/' + itemId).then(function(r) {
+	    if (!r.ok) throw new Error('Not found');
+	    return r.json();
+	  });
+	}
+
+	function saveResult(result) {
+	  return fetch('/api/submit/' + itemId, {
+	    method: 'POST',
+	    headers: { 'Content-Type': 'application/json' },
+	    body: JSON.stringify({ result: result })
+	  }).then(function(r) { return r.json(); });
+	}
+
+function getFingerprint() {
+  var fp = localStorage.getItem('survey_fingerprint');
+  if (!fp) { fp = 'fp_' + Date.now().toString(36) + Math.random().toString(36).substr(2, 8); localStorage.setItem('survey_fingerprint', fp); }
+  return fp;
+}
+
+async function hashPassword(pw) {
+  var encoder = new TextEncoder();
+  var data = encoder.encode(pw + 'survey_salt_2026');
+  var hashBuffer = await crypto.subtle.digest('SHA-256', data);
+  var hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map(function(b) { return b.toString(16).padStart(2, '0'); }).join('');
+}
+
+function loadSurvey() {
+	  getData().then(function(item) {
+	    if (!item || item.type !== 'survey') { showError(t.notFound); return; }
+	    surveyData = item;
+	    if (item.password) {
+	      document.getElementById('pwdGate').style.display = 'block';
+	      document.getElementById('pwdGateTitle').textContent = t.pwdGateTitle;
+	      document.getElementById('pwdGateInput').placeholder = t.pwdGatePlaceholder;
+	      document.getElementById('pwdGateBtn').textContent = t.pwdGateBtn;
+	      return;
+	    }
+	    showSurvey();
+	  }).catch(function() {
+	    showError(t.notFound);
+	  });
+	}
+
+async function checkPwd() {
+  var pw = document.getElementById('pwdGateInput').value;
+  var err = document.getElementById('pwdGateError');
+  if (!pw) { err.textContent = t.pwdError; err.classList.add('show'); return; }
+  var hash = await hashPassword(pw);
+  if (hash !== surveyData.password) {
+    err.textContent = t.pwdError; err.classList.add('show'); return;
+  }
+  showSurvey();
+}
+
+function showSurvey() {
+  document.getElementById('pwdGate').style.display = 'none';
+  document.getElementById('surveyTitle').textContent = surveyData.title;
+  document.getElementById('surveyDesc').textContent = surveyData.description || '';
+
+  if (surveyData.requireUsername) {
+    document.getElementById('usernameField').style.display = 'block';
+    document.getElementById('usernameInput').placeholder = t.usernamePlaceholder;
+    document.querySelector('#usernameField label').textContent = t.usernameLabel;
+  }
+
+  document.getElementById('surveyContainer').style.display = 'block';
+  renderQuestion();
+}
+
+function isOtherOption(opt) {
+  if (!opt) return false;
+  var t = opt.trim();
+  return t === '其他' || t === '其他：' || t === '其他:' || t === 'Other' || t === 'Other:' || t === '其它' || t === '其它：' || t === '其它:';
+}
+
+function renderQuestion() {
+  if (!surveyData || !surveyData.questions || surveyData.questions.length === 0) {
+    showError(t.notFound); return;
+  }
+  var qs = surveyData.questions;
+  var q = qs[currentQ];
+  var area = document.getElementById('questionArea');
+  var progress = ((currentQ + 1) / qs.length) * 100;
+  document.getElementById('progressFill').style.width = progress + '%';
+  document.getElementById('pageIndicator').textContent = t.page.replace('{0}', currentQ + 1).replace('{1}', qs.length);
+  document.getElementById('btnPrev').style.display = currentQ > 0 ? 'inline-block' : 'none';
+  document.getElementById('btnNext').textContent = currentQ < qs.length - 1 ? t.next : t.submit;
+
+  var html = '<div class="question">';
+  html += '<div class="question-num">' + t.page.replace('{0}', currentQ + 1).replace('{1}', qs.length) + '</div>';
+  html += '<div class="question-text">' + escHtml(q.text) + (q.required !== false ? '<span class="question-required">*</span>' : '') + '</div>';
+
+  if (q.type === 'single') {
+    html += '<div class="options" id="qOptions">';
+    (q.options || []).forEach(function(opt, i) {
+      var sel = answers[q.id] === i ? ' selected' : '';
+      var isOther = isOtherOption(opt);
+      html += '<button class="option' + sel + '" onclick="selectSingle(\'' + q.id + '\',' + i + ',' + isOther + ')"><div class="radio"></div><span>' + escHtml(opt) + '</span></button>';
+    });
+    html += '</div>';
+    html += '<input type="text" class="text-input other-input" id="otherInput_' + q.id + '" placeholder="' + t.otherPlaceholder + '" oninput="otherTexts[\'' + q.id + '\'] = this.value" value="' + escHtml(otherTexts[q.id] || '') + '">';
+  } else if (q.type === 'multiple') {
+    html += '<div class="options" id="qOptions">';
+    (q.options || []).forEach(function(opt, i) {
+      var sel = (answers[q.id] || []).indexOf(i) >= 0 ? ' selected' : '';
+      var isOther = isOtherOption(opt);
+      html += '<button class="option' + sel + '" onclick="toggleMultiple(\'' + q.id + '\',' + i + ',' + isOther + ')"><div class="check"></div><span>' + escHtml(opt) + '</span></button>';
+    });
+    html += '</div>';
+    html += '<input type="text" class="text-input other-input" id="otherInput_' + q.id + '" placeholder="' + t.otherPlaceholder + '" oninput="otherTexts[\'' + q.id + '\'] = this.value" value="' + escHtml(otherTexts[q.id] || '') + '">';
+  } else if (q.type === 'text') {
+    html += '<input type="text" class="text-input" id="textInput_' + q.id + '" value="' + escHtml(answers[q.id] || '') + '" placeholder="请输入" oninput="answers[\'' + q.id + '\'] = this.value">';
+  }
+  html += '</div>';
+  area.innerHTML = html;
+  document.getElementById('error').classList.remove('show');
+
+  // 如果之前选了"其他"，显示输入框
+  var otherInput = document.getElementById('otherInput_' + q.id);
+  if (otherInput) {
+    if (q.type === 'single') {
+      var ans = answers[q.id];
+      if (ans !== undefined && q.options && isOtherOption(q.options[ans])) {
+        otherInput.classList.add('show');
+      }
+    } else if (q.type === 'multiple') {
+      var ans = answers[q.id] || [];
+      var showOther = false;
+      ans.forEach(function(i) {
+        if (q.options && isOtherOption(q.options[i])) showOther = true;
+      });
+      if (showOther) otherInput.classList.add('show');
+    }
+  }
+}
+
+function selectSingle(qid, idx, isOther) {
+  answers[qid] = idx;
+  var opts = document.querySelectorAll('#qOptions .option');
+  for (var i = 0; i < opts.length; i++) {
+    opts[i].classList.toggle('selected', i === idx);
+  }
+  var otherInput = document.getElementById('otherInput_' + qid);
+  if (otherInput) {
+    if (isOther) { otherInput.classList.add('show'); otherInput.focus(); }
+    else { otherInput.classList.remove('show'); otherTexts[qid] = ''; otherInput.value = ''; }
+  }
+}
+
+function toggleMultiple(qid, idx, isOther) {
+  if (!answers[qid]) answers[qid] = [];
+  var pos = answers[qid].indexOf(idx);
+  if (pos >= 0) answers[qid].splice(pos, 1);
+  else answers[qid].push(idx);
+  var opts = document.querySelectorAll('#qOptions .option');
+  for (var i = 0; i < opts.length; i++) {
+    opts[i].classList.toggle('selected', answers[qid].indexOf(i) >= 0);
+  }
+  var otherInput = document.getElementById('otherInput_' + qid);
+  if (otherInput) {
+    var ans = answers[qid] || [];
+    var showOther = false;
+    ans.forEach(function(i) {
+      if (surveyData.questions[currentQ].options && isOtherOption(surveyData.questions[currentQ].options[i])) showOther = true;
+    });
+    if (showOther) { otherInput.classList.add('show'); otherInput.focus(); }
+    else { otherInput.classList.remove('show'); otherTexts[qid] = ''; otherInput.value = ''; }
+  }
+}
+
+function nextQuestion() {
+  var qs = surveyData.questions;
+  var q = qs[currentQ];
+  var err = document.getElementById('error');
+
+  if (q.type === 'single' || q.type === 'multiple') {
+    if (q.required !== false) {
+      var ans = answers[q.id];
+      if (ans === undefined || (Array.isArray(ans) && ans.length === 0)) {
+        err.textContent = t.errorRequired; err.classList.add('show'); return;
+      }
+    }
+  } else if (q.type === 'text') {
+    if (q.required !== false) {
+      var val = answers[q.id];
+      if (!val || !val.trim()) {
+        err.textContent = t.errorRequired; err.classList.add('show'); return;
+      }
+    }
+  }
+
+  if (currentQ < qs.length - 1) {
+    currentQ++;
+    renderQuestion();
+  } else {
+    submitSurvey();
+  }
+}
+
+function prevQuestion() {
+  if (currentQ > 0) { currentQ--; renderQuestion(); }
+}
+
+function submitSurvey() {
+	  document.getElementById('btnNext').disabled = true;
+
+	  if (surveyData.requireUsername) {
+	    username = document.getElementById('usernameInput').value.trim();
+	    if (!username) {
+	      alert(t.usernameRequired);
+	      document.getElementById('btnNext').disabled = false;
+	      return;
+	    }
+	  }
+
+	  var ipLimit = parseInt(surveyData.ipLimit) || 0;
+	  if (ipLimit > 0) {
+	    if (!surveyData.results) surveyData.results = [];
+	    var fp = getFingerprint();
+	    var count = 0;
+	    for (var j = 0; j < surveyData.results.length; j++) {
+	      if (surveyData.results[j].fingerprint === fp) count++;
+	    }
+	    if (count >= ipLimit) {
+	      showModal(t.errorLimit, 'error', false);
+	      return;
+	    }
+	  }
+
+	  var finalAnswers = {};
+	  Object.keys(answers).forEach(function(qid) {
+	    var ans = answers[qid];
+	    if (otherTexts[qid]) {
+	      if (Array.isArray(ans)) {
+	        finalAnswers[qid] = { value: ans, other: otherTexts[qid] };
+	      } else {
+	        finalAnswers[qid] = { value: ans, other: otherTexts[qid] };
+	      }
+	    } else {
+	      finalAnswers[qid] = ans;
+	    }
+	  });
+
+	  var result = {
+	    id: Date.now().toString(36) + Math.random().toString(36).substr(2, 5),
+	    fingerprint: getFingerprint(),
+	    username: username || undefined,
+	    time: new Date().toISOString(),
+	    answers: finalAnswers
+	  };
+
+	  saveResult(result).then(function() {
+	    showModal(t.thanks, 'success', true);
+	  }).catch(function() {
+	    showModal(t.errorLoad, 'error', false);
+	  });
+	}
+
+function showModal(msg, type, autoRedirect) {
+	  document.getElementById('surveyContainer').style.display = 'none';
+	  document.getElementById('pwdGate').style.display = 'none';
+	  var overlay = document.getElementById('modalOverlay');
+	  var modal = document.getElementById('modal');
+
+	  var iconSvg = type === 'success'
+	    ? '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#34a853" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>'
+	    : '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#ea4335" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>';
+	  var html = '<div class="modal-icon ' + type + '">' + iconSvg + '</div>';
+	  html += '<p>' + msg + '</p>';
+
+	  if (autoRedirect) {
+	    html += '<p class="countdown" id="countdownText">' + t.redirecting.replace('{0}', '5') + '</p>';
+	    html += '<button class="btn btn-primary btn-close" onclick="goHomeNow()">' + t.backHome + '</button>';
+	  } else {
+	    html += '<button class="btn btn-secondary btn-close" onclick="closeModal()">' + t.close + '</button>';
+	  }
+
+	  modal.innerHTML = html;
+	  overlay.classList.add('show');
+
+	  if (autoRedirect) {
+	    var seconds = 5;
+	    var countdownEl = document.getElementById('countdownText');
+	    countdownTimer = setInterval(function() {
+	      seconds--;
+	      if (seconds <= 0) {
+	        clearInterval(countdownTimer);
+	        goHomeNow();
+	      } else {
+	        countdownEl.textContent = t.redirecting.replace('{0}', seconds);
+	      }
+	    }, 1000);
+	  }
+	}
+
+function closeModal() {
+  if (countdownTimer) clearInterval(countdownTimer);
+  document.getElementById('modalOverlay').classList.remove('show');
+  document.getElementById('surveyContainer').style.display = 'block';
+  document.getElementById('btnNext').disabled = false;
+}
+
+function goHomeNow() {
+  if (countdownTimer) clearInterval(countdownTimer);
+  window.location.href = 'index.html';
+}
+
+function showError(msg) {
+	  document.getElementById('surveyContainer').style.display = 'none';
+	  document.getElementById('pwdGate').style.display = 'none';
+	  var overlay = document.getElementById('modalOverlay');
+	  var modal = document.getElementById('modal');
+	  modal.innerHTML = '<div class="modal-icon error"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#ea4335" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg></div><p>' + msg + '</p><button class="btn btn-secondary btn-close" onclick="goHomeNow()">' + t.backHome + '</button>';
+	  overlay.classList.add('show');
+	}
+
+function escHtml(str) {
+  var div = document.createElement('div');
+  div.textContent = str || '';
+  return div.innerHTML;
+}
+
+if (!itemId) showError(t.notFound);
+else loadSurvey();
+</script>
+</body>
+</html>

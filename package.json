@@ -1,0 +1,12 @@
+{
+  "name": "survey-system",
+  "version": "2.0.0",
+  "description": "问卷调查与投票系统",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2"
+  }
+}

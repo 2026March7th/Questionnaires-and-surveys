@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<title>404 - 页面未找到</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{min-height:100vh;width:100%;font-family:'Google Sans','Roboto',Arial,'Microsoft YaHei',sans-serif;display:flex;align-items:center;justify-content:center;background:#f8f9fa}
+.container{background:#fff;border-radius:16px;padding:48px 40px;text-align:center;box-shadow:0 2px 12px rgba(0,0,0,0.08);max-width:440px;width:90%;border:1px solid #dadce0}
+.code{font-size:80px;font-weight:700;background:linear-gradient(135deg,#1a73e8,#ea4335);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1;margin-bottom:12px}
+.title{font-size:22px;color:#202124;margin-bottom:8px;font-weight:500}
+.desc{font-size:14px;color:#5f6368;margin-bottom:32px;line-height:1.6}
+.btn{display:inline-block;padding:10px 28px;text-decoration:none;border-radius:4px;font-size:14px;font-weight:500;transition:background .15s;cursor:pointer;border:none;font-family:inherit;margin:0 6px}
+.btn-home{background:#1a73e8;color:#fff}
+.btn-home:hover{background:#1669d0}
+.btn-retry{background:#fff;color:#1a73e8;border:1px solid #dadce0}
+.btn-retry:hover{background:#f1f3f4}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="code">404</div>
+  <h1 class="title">页面未找到</h1>
+  <p class="desc">您访问的页面不存在或已被移除<br>请检查网址是否正确，或返回主页</p>
+  <a class="btn btn-home" href="index.html">返回主页</a>
+  <button class="btn btn-retry" id="retryBtn" onclick="location.href='index.html'">重试 (3)</button>
+</div>
+<script>
+var count=3;
+var btn=document.getElementById('retryBtn');
+var timer=setInterval(function(){
+  count--;
+  if(count<=0){clearInterval(timer);btn.textContent='正在跳转...';location.href='index.html';}
+  else{btn.textContent='重试 ('+count+')';}
+},1000);
+</script>
+</body>
+</html>

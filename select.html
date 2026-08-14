@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<title>选择问卷或投票</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Google Sans', 'Roboto', Arial, 'Microsoft YaHei', sans-serif;
+    background: #fff;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .container {
+    width: 100%; max-width: 600px;
+    padding: 48px 40px 36px;
+    border: 1px solid #dadce0; border-radius: 8px;
+    margin: 20px;
+  }
+  .logo { text-align: center; margin-bottom: 16px; }
+  .logo svg { width: 48px; height: 48px; }
+  .title {
+    font-size: 22px; font-weight: 400; color: #202124;
+    text-align: center; margin-bottom: 8px; line-height: 1.4;
+  }
+  .subtitle {
+    font-size: 14px; color: #5f6368; text-align: center; margin-bottom: 32px;
+  }
+  .item-list { display: flex; flex-direction: column; gap: 12px; }
+  .item-card {
+    display: flex; align-items: center; padding: 16px 20px;
+    border: 1px solid #dadce0; border-radius: 8px; cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+    text-decoration: none; color: inherit;
+  }
+  .item-card:hover { background: #f8f9fa; border-color: #1a73e8; }
+  .item-icon {
+    width: 40px; height: 40px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    margin-right: 16px; flex-shrink: 0; font-size: 18px;
+  }
+  .item-icon.survey { background: #e8f0fe; color: #1a73e8; }
+  .item-icon.vote { background: #fce8e6; color: #ea4335; }
+  .item-info { flex: 1; }
+  .item-name { font-size: 15px; font-weight: 500; color: #202124; }
+  .item-desc { font-size: 13px; color: #5f6368; margin-top: 2px; }
+  .item-meta { font-size: 12px; color: #9aa0a6; margin-top: 4px; }
+  .item-arrow { color: #9aa0a6; font-size: 18px; flex-shrink: 0; }
+  .empty {
+    text-align: center; padding: 48px 20px; color: #9aa0a6;
+    font-size: 14px; line-height: 1.6;
+  }
+  .lang-bar {
+    text-align: right; margin-bottom: 16px;
+  }
+  .lang-bar select {
+    padding: 6px 12px; border: 1px solid #dadce0; border-radius: 4px;
+    font-size: 13px; font-family: inherit; color: #5f6368; outline: none;
+  }
+  .lang-bar select:focus { border-color: #1a73e8; }
+.back-link{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:#5f6368;text-decoration:none;margin-bottom:20px;transition:color .15s}
+.back-link:hover{color:#1a73e8}
+	.back-link::before{content:'\2039';font-size:18px}
+	.search-box{position:relative;margin-bottom:16px}
+	.search-box input{width:100%;padding:10px 14px 10px 38px;border:1px solid #dadce0;border-radius:8px;font-size:14px;font-family:inherit;outline:none;transition:border-color .15s}
+	.search-box input:focus{border-color:#1a73e8;box-shadow:0 0 0 2px rgba(26,115,232,.15)}
+	.search-box .search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#9aa0a6;pointer-events:none}
+	.no-results{text-align:center;padding:24px;color:#9aa0a6;font-size:14px;display:none}
+	</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="logo">
+    <svg viewBox="0 0 75 75" xmlns="http://www.w3.org/2000/svg" width="48" height="48">
+      <circle cx="37.5" cy="37.5" r="37.5" fill="#1a73e8"/>
+      <text x="37.5" y="48" text-anchor="middle" fill="white" font-size="32" font-family="Arial,sans-serif">?</text>
+    </svg>
+  </div>
+  <div class="lang-bar">
+    <select id="langSelect" onchange="changeLang(this.value)">
+      <option value="zh-CN">简体中文</option>
+      <option value="zh-TW">繁體中文</option>
+      <option value="en">English</option>
+    </select>
+  </div>
+  <a class="back-link" href="index.html" id="backLink">上一步</a>
+  <div class="title" id="selTitle">选择要参与的投票或要答的问卷</div>
+  <div class="subtitle" id="selSubtitle">请选择一个项目以继续</div>
+  <div class="search-box">
+    <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+    <input type="text" id="searchInput" placeholder="搜索关键词或ID..." oninput="filterItems()">
+  </div>
+  <div class="item-list" id="itemList"></div>
+  <div class="no-results" id="noResults">未找到匹配的项目</div>
+  <div class="empty" id="emptyMsg" style="display:none">暂无可用问卷或投票</div>
+</div>
+
+<script>
+// ============ 多语言 ============
+var T = {
+	  'zh-CN': { title: '选择要参与的投票或要答的问卷', subtitle: '请选择一个项目以继续', empty: '暂无可用问卷或投票', search: '搜索关键词或ID...', noResults: '未找到匹配的项目', survey: '问卷', vote: '投票', questions: '个题目', unknown: '未知类型', back: '上一步' },
+	  'zh-TW': { title: '選擇要參與的投票或要答的問卷', subtitle: '請選擇一個項目以繼續', empty: '暫無可用問卷或投票', search: '搜尋關鍵詞或ID...', noResults: '未找到匹配的項目', survey: '問卷', vote: '投票', questions: '個題目', unknown: '未知類型', back: '上一步' },
+	  'en': { title: 'Choose a survey or vote to participate', subtitle: 'Please select an item to continue', empty: 'No surveys or votes available', search: 'Search by keyword or ID...', noResults: 'No matching items', survey: 'Survey', vote: 'Vote', questions: 'questions', unknown: 'Unknown', back: 'Back' }
+	};
+
+var urlParams = new URLSearchParams(window.location.search);
+var lang = urlParams.get('lang') || 'zh-CN';
+var t = T[lang] || T['zh-CN'];
+
+document.getElementById('langSelect').value = lang;
+	document.getElementById('selTitle').textContent = t.title;
+	document.getElementById('selSubtitle').textContent = t.subtitle;
+	document.getElementById('backLink').textContent = t.back;
+	document.getElementById('searchInput').placeholder = t.search;
+	document.getElementById('noResults').textContent = t.noResults;
+
+	function changeLang(l) {
+	  window.location.href = 'select.html?lang=' + l;
+	}
+
+	// ============ 数据加载 ============
+	var typeNames = { survey: t.survey, vote: t.vote };
+	var surveyIcon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1a73e8" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 10h6M9 14h6M9 6h6"/></svg>';
+	var voteIcon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ea4335" stroke-width="2"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2"/><path d="M12 12v5"/><path d="M9 15l3 3 3-3"/></svg>';
+	var arrowIcon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9aa0a6" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>';
+
+	function getData() {
+	  return fetch('/api/items').then(function(r) { return r.json(); }).catch(function() { return { items: [] }; });
+	}
+
+	var data = { items: [] };
+	var allItems = [];
+
+	function renderItems(filter) {
+	  var items = allItems;
+	  if (filter) {
+	    var q = filter.toLowerCase();
+	    items = allItems.filter(function(item) {
+	      if (item.shortId && item.shortId.toLowerCase().indexOf(q) >= 0) return true;
+	      if (item.title && item.title.toLowerCase().indexOf(q) >= 0) return true;
+	      if (item.description && item.description.toLowerCase().indexOf(q) >= 0) return true;
+	      return false;
+	    });
+	  }
+
+	  if (allItems.length === 0) {
+	    document.getElementById('emptyMsg').style.display = 'block';
+	    document.getElementById('itemList').innerHTML = '';
+	    document.getElementById('noResults').style.display = 'none';
+	    return;
+	  }
+
+	  if (filter && items.length === 0) {
+	    document.getElementById('emptyMsg').style.display = 'none';
+	    document.getElementById('itemList').innerHTML = '';
+	    document.getElementById('noResults').style.display = 'block';
+	    return;
+	  }
+
+	  document.getElementById('emptyMsg').style.display = 'none';
+	  document.getElementById('noResults').style.display = 'none';
+	  document.getElementById('itemList').innerHTML = items.map(function(item) {
+	    var href = item.type === 'survey'
+	      ? 'survey.html?id=' + item.id + '&lang=' + lang
+	      : 'vote.html?id=' + item.id + '&lang=' + lang;
+	    return '<a class="item-card" href="' + href + '">' +
+	      '<div class="item-icon ' + item.type + '">' + (item.type === 'survey' ? surveyIcon : voteIcon) + '</div>' +
+	      '<div class="item-info">' +
+	        '<div class="item-name">' + escHtml(item.title) + '</div>' +
+	        '<div class="item-desc">' + escHtml(item.description || '') + '</div>' +
+	        '<div class="item-meta">' + (typeNames[item.type] || t.unknown) + ' · ' + (item.questions ? item.questions.length : 0) + ' ' + t.questions + (item.shortId ? ' · ID: ' + item.shortId : '') + '</div>' +
+	      '</div>' +
+	      '<div class="item-arrow">' + arrowIcon + '</div>' +
+	    '</a>';
+	  }).join('');
+	}
+
+	function filterItems() {
+	  var val = document.getElementById('searchInput').value.trim();
+	  renderItems(val || null);
+	}
+
+	getData().then(function(apiData) {
+	  allItems = apiData.items || [];
+	  renderItems(null);
+	}).catch(function() {
+	  renderItems(null);
+	});
+
+function escHtml(str) {
+  var div = document.createElement('div');
+  div.textContent = str || '';
+  return div.innerHTML;
+}
+</script>
+</body>
+</html>

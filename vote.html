@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<title>投票</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Google Sans', 'Roboto', Arial, 'Microsoft YaHei', sans-serif;
+    background: #fef7f5;
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+  }
+  .container {
+    width: 100%; max-width: 640px;
+    padding: 40px 40px 32px;
+    background: #fff;
+    border: 1px solid #fce8e6; border-radius: 12px;
+    margin: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  .logo { text-align: center; margin-bottom: 20px; }
+  .logo svg { width: 48px; height: 48px; }
+  .vote-title { font-size: 20px; font-weight: 500; color: #202124; text-align: center; margin-bottom: 4px; }
+  .vote-desc { font-size: 14px; color: #5f6368; text-align: center; margin-bottom: 24px; }
+  .vote-item { margin-bottom: 24px; padding: 20px; background: #fafafa; border-radius: 12px; border: 1px solid #f1f3f4; }
+  .vote-item-header { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+  .vote-item-num { width: 28px; height: 28px; background: #ea4335; color: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 500; flex-shrink: 0; }
+  .vote-item-text { font-size: 15px; font-weight: 500; color: #202124; }
+  .vote-item-required { color: #d93025; margin-left: 2px; }
+  .candidates { display: flex; flex-direction: column; gap: 6px; }
+  .candidate {
+    display: flex; align-items: center; padding: 12px 16px;
+    border-radius: 8px; cursor: pointer; transition: all 0.15s;
+    border: 1px solid #dadce0; background: #fff;
+    width: 100%; text-align: left; font-size: 14px;
+    color: #202124; font-family: inherit;
+  }
+  .candidate:hover { background: #fff; border-color: #ea4335; box-shadow: 0 1px 4px rgba(234,67,53,0.12); }
+  .candidate.selected { background: #fce8e6; border-color: #ea4335; }
+  .candidate .radio, .candidate .check {
+    width: 18px; height: 18px; border: 2px solid #5f6368;
+    margin-right: 12px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .candidate .radio { border-radius: 50%; }
+  .candidate .check { border-radius: 2px; }
+  .candidate.selected .radio { border-color: #ea4335; }
+  .candidate.selected .check { border-color: #ea4335; background: #ea4335; }
+  .candidate.selected .radio::after {
+    content: ''; width: 8px; height: 8px;
+    background: #ea4335; border-radius: 50%;
+  }
+  .candidate.selected .check::after {
+    content: ''; width: 14px; height: 14px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z'/%3E%3C/svg%3E") center/contain no-repeat;
+  }
+  .other-input {
+    width: 100%; padding: 8px 12px; border: 1px solid #dadce0;
+    border-radius: 6px; font-size: 13px; font-family: inherit;
+    outline: none; margin-top: 6px; display: none;
+  }
+  .other-input.show { display: block; }
+  .other-input:focus { border-color: #ea4335; }
+  .actions { display: flex; justify-content: center; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
+  .btn {
+    padding: 10px 28px; border-radius: 4px; font-size: 14px;
+    font-weight: 500; cursor: pointer; font-family: inherit;
+    transition: background 0.15s; border: none;
+  }
+  .btn-primary { background: #ea4335; color: #fff; }
+  .btn-primary:hover { background: #d33426; }
+  .btn-primary:disabled { background: #f5a9a3; cursor: not-allowed; }
+  .btn-secondary { background: #fff; color: #ea4335; border: 1px solid #dadce0; }
+  .btn-secondary:hover { background: #fef7f5; }
+  .error { color: #d93025; font-size: 13px; margin-top: 8px; display: none; text-align: center; }
+  .error.show { display: block; }
+  .result-header { font-size: 18px; font-weight: 500; color: #202124; text-align: center; margin-bottom: 24px; }
+  .result-item { margin-bottom: 24px; padding: 20px; background: #fafafa; border-radius: 12px; border: 1px solid #f1f3f4; }
+  .result-item-title { font-size: 15px; font-weight: 500; color: #202124; margin-bottom: 14px; }
+  .bar-wrap { display: flex; align-items: center; margin-bottom: 8px; gap: 10px; }
+  .bar-label { width: 120px; font-size: 13px; color: #202124; text-align: right; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar-bg { flex: 1; height: 28px; background: #f1f3f4; border-radius: 6px; overflow: hidden; position: relative; }
+  .bar-fill { height: 100%; border-radius: 6px; transition: width 0.8s ease; min-width: 2px; display: flex; align-items: center; padding-left: 8px; }
+  .bar-fill-text { font-size: 11px; color: #fff; font-weight: 500; white-space: nowrap; }
+  .bar-count { width: 60px; font-size: 13px; color: #5f6368; flex-shrink: 0; }
+  .result-total { font-size: 13px; color: #9aa0a6; margin-top: 16px; text-align: center; }
+  .result-actions { display: flex; justify-content: center; gap: 12px; margin-top: 20px; }
+  .bar-0 { background: #ea4335; }
+  .bar-1 { background: #4285f4; }
+  .bar-2 { background: #34a853; }
+  .bar-3 { background: #fbbc04; }
+  .bar-4 { background: #ff6d01; }
+  .bar-5 { background: #46bdc6; }
+  .bar-6 { background: #7b1fa2; }
+  .bar-7 { background: #c2185b; }
+  .bar-8 { background: #00796b; }
+  .bar-9 { background: #5c6bc0; }
+  .username-field { margin-bottom: 20px; }
+  .username-field label { display: block; font-size: 13px; color: #5f6368; margin-bottom: 4px; }
+  .username-field input { width: 100%; padding: 10px 14px; border: 1px solid #dadce0; border-radius: 8px; font-size: 14px; font-family: inherit; outline: none; }
+  .username-field input:focus { border-color: #ea4335; box-shadow: 0 0 0 2px rgba(234,67,53,0.2); }
+  .pwd-gate { text-align: center; }
+  .pwd-gate h3 { font-size: 18px; font-weight: 400; color: #202124; margin-bottom: 16px; }
+  .pwd-gate input { width: 100%; padding: 10px 14px; border: 1px solid #dadce0; border-radius: 8px; font-size: 14px; font-family: inherit; outline: none; margin-bottom: 12px; }
+  .pwd-gate input:focus { border-color: #ea4335; box-shadow: 0 0 0 2px rgba(234,67,53,0.2); }
+  .pwd-gate .btn { width: 100%; }
+  .modal-overlay {
+    display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5); z-index: 1000;
+    align-items: center; justify-content: center;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: #fff; border-radius: 8px; padding: 32px;
+    max-width: 500px; width: 90%; text-align: center;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.2);
+  }
+  .modal-icon { width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 32px; }
+  .modal-icon.success { background: #e6f4ea; color: #34a853; }
+  .modal-icon.error { background: #fce8e6; color: #ea4335; }
+  .modal p { font-size: 14px; color: #5f6368; line-height: 1.5; }
+  .modal .countdown { font-size: 13px; color: #ea4335; margin-top: 12px; }
+  @media (max-width: 480px) {
+    .container { padding: 24px 16px; margin: 10px; }
+    .bar-label { width: 80px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 密码门禁 -->
+<div class="container" id="pwdGate" style="display:none">
+  <div class="logo">
+    <svg viewBox="0 0 75 75" xmlns="http://www.w3.org/2000/svg" width="48" height="48">
+      <circle cx="37.5" cy="37.5" r="37.5" fill="#ea4335"/>
+      <text x="37.5" y="48" text-anchor="middle" fill="white" font-size="28" font-family="Arial,sans-serif">V</text>
+    </svg>
+  </div>
+  <div class="pwd-gate">
+    <h3 id="pwdGateTitle">此投票需要密码</h3>
+    <input type="password" id="pwdGateInput" placeholder="请输入访问密码" onkeydown="if(event.key==='Enter')checkPwd()">
+    <div class="error" id="pwdGateError"></div>
+    <button class="btn btn-primary" onclick="checkPwd()" id="pwdGateBtn">验证</button>
+  </div>
+</div>
+
+<!-- 投票主体 -->
+<div class="container" id="voteContainer" style="display:none">
+  <div class="logo">
+    <svg viewBox="0 0 75 75" xmlns="http://www.w3.org/2000/svg" width="48" height="48">
+      <circle cx="37.5" cy="37.5" r="37.5" fill="#ea4335"/>
+      <text x="37.5" y="48" text-anchor="middle" fill="white" font-size="28" font-family="Arial,sans-serif">V</text>
+    </svg>
+  </div>
+  <div class="vote-title" id="voteTitle"></div>
+  <div class="vote-desc" id="voteDesc"></div>
+  <div class="username-field" id="usernameField" style="display:none">
+    <label for="usernameInput">请输入您的用户名</label>
+    <input type="text" id="usernameInput" placeholder="用户名（必填）">
+  </div>
+  <div id="questionsArea"></div>
+  <div class="actions" id="voteActions">
+    <button class="btn btn-primary" id="btnSubmit" onclick="submitVote()">提交投票</button>
+  </div>
+  <div class="error" id="error"></div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="modal"></div>
+</div>
+
+<script>
+var urlParams = new URLSearchParams(window.location.search);
+var itemId = urlParams.get('id');
+var lang = urlParams.get('lang') || 'zh-CN';
+
+var T = {
+  'zh-CN': {
+    submit: '提交投票', errorRequired: '请至少选择一个选项', errorLimit: '已达到投票次数上限',
+    thanks: '感谢您的投票', notFound: '投票不存在',
+    total: '共 {0} 人参与投票', results: '投票结果',
+    redirecting: '{0} 秒后自动返回语言选择页面...',
+    close: '关闭', backHome: '返回语言选择',
+    viewResults: '查看实时结果', backToVote: '返回投票',
+    resultTitle: '实时投票统计',
+    pwdGateTitle: '此投票需要密码', pwdGatePlaceholder: '请输入访问密码',
+    pwdGateBtn: '验证', pwdError: '密码错误',
+    usernameLabel: '请输入您的用户名', usernamePlaceholder: '用户名（必填）',
+    usernameRequired: '请填写用户名', otherPlaceholder: '请填写其他内容',
+    voteItem: '投票项', candidates: '候选人',
+	    dupUsername: '此用户名已经投过票了，不能重复投票',
+	    noCandidates: '暂无投票项目',
+	    maxVotesError: '最多可选'
+  },
+  'zh-TW': {
+    submit: '提交投票', errorRequired: '請至少選擇一個選項', errorLimit: '已達到投票次數上限',
+    thanks: '感謝您的投票', notFound: '投票不存在',
+    total: '共 {0} 人參與投票', results: '投票結果',
+    redirecting: '{0} 秒後自動返回語言選擇頁面...',
+    close: '關閉', backHome: '返回語言選擇',
+    viewResults: '查看即時結果', backToVote: '返回投票',
+    resultTitle: '即時投票統計',
+    pwdGateTitle: '此投票需要密碼', pwdGatePlaceholder: '請輸入訪問密碼',
+    pwdGateBtn: '驗證', pwdError: '密碼錯誤',
+    usernameLabel: '請輸入您的用戶名', usernamePlaceholder: '用戶名（必填）',
+    usernameRequired: '請填寫用戶名', otherPlaceholder: '請填寫其他內容',
+    voteItem: '投票項', candidates: '候選人',
+	    dupUsername: '此用戶名已經投過票了，不能重複投票',
+	    noCandidates: '暫無投票項目',
+	    maxVotesError: '最多可選'
+  },
+  'en': {
+    submit: 'Vote', errorRequired: 'Please select at least one option', errorLimit: 'Voting limit reached',
+    thanks: 'Thank you for voting', notFound: 'Vote not found',
+    total: '{0} people voted', results: 'Vote Results',
+    redirecting: 'Redirecting to language selection in {0} seconds...',
+    close: 'Close', backHome: 'Back to Language Selection',
+    viewResults: 'View Results', backToVote: 'Back to Vote',
+    resultTitle: 'Live Vote Results',
+    pwdGateTitle: 'This vote requires a password', pwdGatePlaceholder: 'Enter access password',
+    pwdGateBtn: 'Verify', pwdError: 'Incorrect password',
+    usernameLabel: 'Please enter your username', usernamePlaceholder: 'Username (required)',
+    usernameRequired: 'Please enter your username', otherPlaceholder: 'Please specify',
+    voteItem: 'Ballot Item', candidates: 'Candidates',
+	    dupUsername: 'This username has already voted',
+	    noCandidates: 'No voting items',
+	    maxVotesError: 'Max'
+  }
+};
+var t = T[lang] || T['zh-CN'];
+
+var voteData = null;
+var answers = {};
+var otherTexts = {};
+var isResultMode = false;
+var countdownTimer = null;
+var username = '';
+
+function getData() {
+	  return fetch('/api/item/' + itemId).then(function(r) {
+	    if (!r.ok) throw new Error('Not found');
+	    return r.json();
+	  });
+	}
+	function saveResult(result) {
+	  return fetch('/api/submit/' + itemId, {
+	    method: 'POST',
+	    headers: { 'Content-Type': 'application/json' },
+	    body: JSON.stringify({ result: result })
+	  }).then(function(r) { return r.json(); });
+	}
+function getFingerprint() {
+  var fp = localStorage.getItem('survey_fingerprint');
+  if (!fp) { fp = 'fp_' + Date.now().toString(36) + Math.random().toString(36).substr(2, 8); localStorage.setItem('survey_fingerprint', fp); }
+  return fp;
+}
+
+async function hashPassword(pw) {
+  var encoder = new TextEncoder();
+  var data = encoder.encode(pw + 'survey_salt_2026');
+  var hashBuffer = await crypto.subtle.digest('SHA-256', data);
+  var hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map(function(b) { return b.toString(16).padStart(2, '0'); }).join('');
+}
+
+function isOtherOption(opt) {
+  if (!opt) return false;
+  var t = opt.trim();
+  return t === '其他' || t === '其他：' || t === '其他:' || t === 'Other' || t === 'Other:' || t === '其它' || t === '其它：' || t === '其它:';
+}
+
+function loadVote() {
+	  getData().then(function(item) {
+	    if (!item || item.type !== 'vote') { showError(t.notFound); return; }
+	    voteData = item;
+	    if (item.password) {
+	      document.getElementById('pwdGate').style.display = 'block';
+	      document.getElementById('pwdGateTitle').textContent = t.pwdGateTitle;
+	      document.getElementById('pwdGateInput').placeholder = t.pwdGatePlaceholder;
+	      document.getElementById('pwdGateBtn').textContent = t.pwdGateBtn;
+	      return;
+	    }
+	    showVote();
+	  }).catch(function() {
+	    showError(t.notFound);
+	  });
+	}
+
+async function checkPwd() {
+  var pw = document.getElementById('pwdGateInput').value;
+  var err = document.getElementById('pwdGateError');
+  if (!pw) { err.textContent = t.pwdError; err.classList.add('show'); return; }
+  var hash = await hashPassword(pw);
+  if (hash !== voteData.password) {
+    err.textContent = t.pwdError; err.classList.add('show'); return;
+  }
+  showVote();
+}
+
+function showVote() {
+  document.getElementById('pwdGate').style.display = 'none';
+  document.getElementById('voteTitle').textContent = voteData.title;
+  document.getElementById('voteDesc').textContent = voteData.description || '';
+
+  if (voteData.requireUsername) {
+    document.getElementById('usernameField').style.display = 'block';
+    document.getElementById('usernameInput').placeholder = t.usernamePlaceholder;
+    document.querySelector('#usernameField label').textContent = t.usernameLabel;
+  }
+
+  var fp = getFingerprint();
+  var results = voteData.results || [];
+  var ipLimit = parseInt(voteData.ipLimit) || 0;
+  var count = 0;
+  for (var j = 0; j < results.length; j++) {
+    if (results[j].fingerprint === fp) count++;
+  }
+  if (ipLimit > 0 && count >= ipLimit) {
+    isResultMode = true;
+    renderResults();
+  } else {
+    renderQuestions();
+  }
+  document.getElementById('voteContainer').style.display = 'block';
+}
+
+function renderQuestions() {
+  if (!voteData || !voteData.questions) return;
+  var qs = voteData.questions;
+  if (qs.length === 0) {
+    document.getElementById('questionsArea').innerHTML = '<div style="text-align:center;padding:40px;color:#9aa0a6">' + t.noCandidates + '</div>';
+    return;
+  }
+  var html = '';
+  qs.forEach(function(q) {
+    html += '<div class="vote-item">';
+    html += '<div class="vote-item-header">';
+    html += '<div class="vote-item-num">' + (qs.indexOf(q) + 1) + '</div>';
+    html += '<div class="vote-item-text">' + escHtml(q.text) + (q.required !== false ? '<span class="vote-item-required">*</span>' : '') + '</div>';
+    html += '</div>';
+    if (q.type === 'single') {
+      html += '<div class="candidates">';
+      (q.options || []).forEach(function(opt, i) {
+        var isOther = isOtherOption(opt);
+        html += '<button class="candidate" onclick="selectSingle(\'' + q.id + '\',' + i + ',this,' + isOther + ')"><div class="radio"></div><span>' + escHtml(opt) + '</span></button>';
+      });
+      html += '</div>';
+      html += '<input type="text" class="other-input" id="otherInput_' + q.id + '" placeholder="' + t.otherPlaceholder + '" oninput="otherTexts[\'' + q.id + '\'] = this.value">';
+    } else if (q.type === 'multiple') {
+      html += '<div class="candidates">';
+      (q.options || []).forEach(function(opt, i) {
+        var isOther = isOtherOption(opt);
+        html += '<button class="candidate" onclick="toggleMultiple(\'' + q.id + '\',' + i + ',this,' + isOther + ')"><div class="check"></div><span>' + escHtml(opt) + '</span></button>';
+      });
+      html += '</div>';
+      html += '<input type="text" class="other-input" id="otherInput_' + q.id + '" placeholder="' + t.otherPlaceholder + '" oninput="otherTexts[\'' + q.id + '\'] = this.value">';
+    }
+    html += '</div>';
+  });
+  document.getElementById('questionsArea').innerHTML = html;
+	  var actionHtml = '<button class="btn btn-primary" id="btnSubmit" onclick="submitVote()">' + t.submit + '</button>';
+	  if (voteData.showResultsBefore) {
+	    actionHtml += '<button class="btn btn-secondary" onclick="renderResults()">' + t.viewResults + '</button>';
+	  }
+	  document.getElementById('voteActions').innerHTML = actionHtml;
+	  isResultMode = false;
+}
+
+function selectSingle(qid, idx, el, isOther) {
+  answers[qid] = idx;
+  var parent = el.parentElement;
+  var opts = parent.querySelectorAll('.candidate');
+  for (var i = 0; i < opts.length; i++) { opts[i].classList.remove('selected'); }
+  el.classList.add('selected');
+  var otherInput = document.getElementById('otherInput_' + qid);
+  if (otherInput) {
+    if (isOther) { otherInput.classList.add('show'); otherInput.focus(); }
+    else { otherInput.classList.remove('show'); otherTexts[qid] = ''; otherInput.value = ''; }
+  }
+}
+
+function toggleMultiple(qid, idx, el, isOther) {
+  if (!answers[qid]) answers[qid] = [];
+  var pos = answers[qid].indexOf(idx);
+  if (pos >= 0) answers[qid].splice(pos, 1);
+  else answers[qid].push(idx);
+  el.classList.toggle('selected');
+  var otherInput = document.getElementById('otherInput_' + qid);
+  if (otherInput) {
+    var ans = answers[qid] || [];
+    var showOther = false;
+    ans.forEach(function(i) {
+      var qs = voteData.questions;
+      for (var qi = 0; qi < qs.length; qi++) {
+        if (qs[qi].id === qid && qs[qi].options && isOtherOption(qs[qi].options[i])) showOther = true;
+      }
+    });
+    if (showOther) { otherInput.classList.add('show'); otherInput.focus(); }
+    else { otherInput.classList.remove('show'); otherTexts[qid] = ''; otherInput.value = ''; }
+  }
+}
+
+function submitVote() {
+  var qs = voteData.questions;
+  var err = document.getElementById('error');
+
+  if (voteData.requireUsername) {
+    username = document.getElementById('usernameInput').value.trim();
+    if (!username) { alert(t.usernameRequired); return; }
+  }
+
+  // 禁止重复用户名
+	  if (voteData.preventDuplicateUsername && username) {
+	    var results = voteData.results || [];
+	    for (var j = 0; j < results.length; j++) {
+	      if (results[j].username && results[j].username.toLowerCase() === username.toLowerCase()) {
+	        err.textContent = t.dupUsername; err.classList.add('show'); return;
+	      }
+	    }
+	  }
+
+  for (var qi = 0; qi < qs.length; qi++) {
+	    var q = qs[qi];
+	    if (q.required !== false) {
+	      var ans = answers[q.id];
+	      if (ans === undefined || (Array.isArray(ans) && ans.length === 0)) {
+	        err.textContent = t.errorRequired; err.classList.add('show'); return;
+	      }
+	    }
+	    // 多选最大票数检查
+	    if (q.type === 'multiple' && q.maxVotes && q.maxVotes > 0) {
+	      var selected = answers[q.id] || [];
+	      if (selected.length > q.maxVotes) {
+	        err.textContent = (t.maxVotesError || '最多可选') + ' ' + q.maxVotes + ' ' + (lang === 'en' ? 'options' : '项');
+	        err.classList.add('show'); return;
+	      }
+	    }
+	  }
+
+  var ipLimit = parseInt(voteData.ipLimit) || 0;
+	  if (ipLimit > 0) {
+	    var fp = getFingerprint();
+	    var count = 0;
+	    var results = voteData.results || [];
+	    for (var j = 0; j < results.length; j++) {
+	      if (results[j].fingerprint === fp) count++;
+	    }
+	    if (count >= ipLimit) {
+	      showModal(t.errorLimit, 'error', false);
+	      return;
+	    }
+	  }
+
+	  var finalAnswers = {};
+  Object.keys(answers).forEach(function(qid) {
+    var ans = answers[qid];
+    if (otherTexts[qid]) {
+      finalAnswers[qid] = Array.isArray(ans) ? { value: ans, other: otherTexts[qid] } : { value: ans, other: otherTexts[qid] };
+    } else {
+      finalAnswers[qid] = ans;
+    }
+  });
+
+  var result = {
+	    id: Date.now().toString(36) + Math.random().toString(36).substr(2, 5),
+	    fingerprint: getFingerprint(),
+	    username: username || undefined,
+	    time: new Date().toISOString(),
+	    answers: finalAnswers
+	  };
+
+	  saveResult(result).then(function() {
+	    if (voteData.showResultsAfter !== false) {
+	      // 重新加载数据以获取最新结果
+	      getData().then(function(updated) {
+	        voteData = updated;
+	        isResultMode = true;
+	        renderResults();
+	      }).catch(function() {
+	        showModal(t.thanks, 'success', true);
+	      });
+	    } else {
+	      showModal(t.thanks, 'success', true);
+	    }
+	  }).catch(function() {
+	    showModal(t.errorLoad, 'error', false);
+	  });
+	}
+
+function renderResults() {
+	  getData().then(function(item) {
+	    if (!item) { showError(t.notFound); return; }
+
+	    var results = item.results || [];
+	    var stats = {};
+	    (voteData.questions || []).forEach(function(q) {
+    if (q.type === 'single' || q.type === 'multiple') {
+      var counts = {};
+      (q.options || []).forEach(function(opt, i) { counts[i] = 0; });
+      results.forEach(function(r) {
+        var ans = r.answers[q.id];
+        if (ans !== undefined) {
+          var val = (ans && typeof ans === 'object' && ans.value !== undefined) ? ans.value : ans;
+          if (Array.isArray(val)) {
+            val.forEach(function(a) { if (counts[a] !== undefined) counts[a]++; });
+          } else {
+            if (counts[val] !== undefined) counts[val]++;
+          }
+        }
+      });
+      stats[q.id] = { text: q.text, options: q.options, counts: counts, total: results.length };
+    }
+  });
+
+  var html = '<div class="result-header">' + t.resultTitle + '</div>';
+  var totalVoters = results.length;
+
+  Object.keys(stats).forEach(function(qid) {
+    var s = stats[qid];
+    html += '<div class="result-item">';
+    html += '<div class="result-item-title">' + escHtml(s.text) + '</div>';
+    (s.options || []).forEach(function(opt, i) {
+      var count = s.counts[i] || 0;
+      var pct = s.total > 0 ? Math.round(count / s.total * 100) : 0;
+      html += '<div class="bar-wrap">';
+      html += '<div class="bar-label">' + escHtml(opt) + '</div>';
+      html += '<div class="bar-bg"><div class="bar-fill bar-' + (i % 10) + '" style="width:' + pct + '%">';
+      if (pct >= 15) html += '<span class="bar-fill-text">' + pct + '%</span>';
+      html += '</div></div>';
+      html += '<div class="bar-count">' + count + ' 票</div>';
+      html += '</div>';
+    });
+    html += '</div>';
+  });
+
+  html += '<div class="result-total">' + t.total.replace('{0}', totalVoters) + '</div>';
+  html += '<div class="result-actions">';
+  html += '<button class="btn btn-primary" onclick="startCountdown()">' + t.backHome + '</button>';
+  if (!isResultMode) {
+    html += '<button class="btn btn-secondary" onclick="renderQuestions()">' + t.backToVote + '</button>';
+  }
+  html += '</div>';
+	  document.getElementById('questionsArea').innerHTML = html;
+	  document.getElementById('voteActions').innerHTML = '';
+	  document.getElementById('voteContainer').style.display = 'block';
+	  }).catch(function() {
+	    showError(t.notFound);
+	  });
+	}
+
+function startCountdown() { showModal(t.thanks, 'success', true); }
+
+function showModal(msg, type, autoRedirect) {
+	  document.getElementById('voteContainer').style.display = 'none';
+	  document.getElementById('pwdGate').style.display = 'none';
+	  var overlay = document.getElementById('modalOverlay');
+	  var modal = document.getElementById('modal');
+	  var iconSvg = type === 'success'
+	    ? '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#34a853" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>'
+	    : '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#ea4335" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>';
+	  var html = '<div class="modal-icon ' + type + '">' + iconSvg + '</div>';
+	  html += '<p>' + msg + '</p>';
+	  if (autoRedirect) {
+	    html += '<p class="countdown" id="countdownText">' + t.redirecting.replace('{0}', '5') + '</p>';
+	    html += '<button class="btn btn-primary btn-close" onclick="goHomeNow()">' + t.backHome + '</button>';
+	  } else {
+	    html += '<button class="btn btn-secondary btn-close" onclick="closeModal()">' + t.close + '</button>';
+	  }
+	  modal.innerHTML = html;
+	  overlay.classList.add('show');
+	  if (autoRedirect) {
+	    var seconds = 5;
+	    var countdownEl = document.getElementById('countdownText');
+	    countdownTimer = setInterval(function() {
+	      seconds--;
+	      if (seconds <= 0) { clearInterval(countdownTimer); goHomeNow(); }
+	      else { countdownEl.textContent = t.redirecting.replace('{0}', seconds); }
+	    }, 1000);
+	  }
+	}
+
+function closeModal() {
+  if (countdownTimer) clearInterval(countdownTimer);
+  document.getElementById('modalOverlay').classList.remove('show');
+  document.getElementById('voteContainer').style.display = 'block';
+  var btn = document.getElementById('btnSubmit');
+  if (btn) btn.disabled = false;
+}
+
+function goHomeNow() {
+  if (countdownTimer) clearInterval(countdownTimer);
+  window.location.href = 'index.html';
+}
+
+function showError(msg) {
+	  document.getElementById('voteContainer').style.display = 'none';
+	  document.getElementById('pwdGate').style.display = 'none';
+	  var overlay = document.getElementById('modalOverlay');
+	  var modal = document.getElementById('modal');
+	  modal.innerHTML = '<div class="modal-icon error"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#ea4335" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg></div><p>' + msg + '</p><button class="btn btn-secondary btn-close" onclick="goHomeNow()">' + t.backHome + '</button>';
+	  overlay.classList.add('show');
+	}
+
+function escHtml(str) {
+  var div = document.createElement('div');
+  div.textContent = str || '';
+  return div.innerHTML;
+}
+
+if (!itemId) showError(t.notFound);
+else loadVote();
+</script>
+</body>
+</html>

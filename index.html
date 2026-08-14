@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<title>选择语言 / Select Language</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Google Sans', 'Roboto', Arial, 'Microsoft YaHei', sans-serif;
+    background: #fff;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .container {
+    width: 100%;
+    max-width: 450px;
+    padding: 48px 40px 36px;
+    border: 1px solid #dadce0;
+    border-radius: 8px;
+    text-align: center;
+  }
+  .logo { margin-bottom: 16px; }
+  .logo svg { width: 75px; height: 75px; }
+  .title {
+    font-size: 24px; font-weight: 400; color: #202124;
+    margin-bottom: 8px; line-height: 1.3333;
+  }
+  .subtitle {
+    font-size: 16px; font-weight: 400; color: #202124;
+    margin-bottom: 32px; line-height: 1.5;
+  }
+  .lang-options {
+    display: flex; flex-direction: column; gap: 2px; margin-bottom: 40px;
+  }
+  .lang-option {
+    display: flex; align-items: center; padding: 12px 16px;
+    border-radius: 8px; cursor: pointer; transition: background 0.15s;
+    border: none; background: none; width: 100%; text-align: left;
+    font-size: 14px; color: #202124; font-family: inherit;
+  }
+  .lang-option:hover { background: #f1f3f4; }
+  .lang-option.selected { background: #e8f0fe; }
+  .lang-option .radio {
+    width: 20px; height: 20px; border: 2px solid #5f6368;
+    border-radius: 50%; margin-right: 16px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .lang-option.selected .radio { border-color: #1a73e8; }
+  .lang-option.selected .radio::after {
+    content: ''; width: 10px; height: 10px;
+    background: #1a73e8; border-radius: 50%;
+  }
+  .lang-option .label { display: flex; flex-direction: column; }
+  .lang-option .native { font-size: 14px; color: #202124; }
+  .lang-option .english { font-size: 12px; color: #5f6368; }
+  .actions { display: flex; justify-content: flex-end; }
+  .btn-confirm {
+    background: #1a73e8; color: #fff; border: none;
+    padding: 10px 24px; border-radius: 4px; font-size: 14px;
+    font-weight: 500; cursor: pointer; font-family: inherit;
+    transition: background 0.15s, box-shadow 0.15s; letter-spacing: 0.25px;
+  }
+  .btn-confirm:hover { background: #1669d0; box-shadow: 0 1px 3px rgba(0,0,0,0.15); }
+  .btn-confirm:active { background: #1557b0; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="logo">
+    <svg viewBox="0 0 75 75" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" style="stop-color:#4285f4"/>
+          <stop offset="100%" style="stop-color:#34a853"/>
+        </linearGradient>
+      </defs>
+      <circle cx="37.5" cy="37.5" r="37.5" fill="url(#g)"/>
+      <text x="37.5" y="48" text-anchor="middle" fill="white" font-size="32" font-family="Arial,sans-serif">?</text>
+    </svg>
+  </div>
+  <div class="title" id="title">选择您所使用的语言以继续使用此页面</div>
+  <div class="subtitle" id="subtitle">Select your language to continue</div>
+
+  <div class="lang-options" id="langOptions">
+    <button class="lang-option" data-lang="en" onclick="selectLang('en', this)">
+      <div class="radio"></div>
+      <div class="label">
+        <span class="native">English</span>
+        <span class="english">English</span>
+      </div>
+    </button>
+    <button class="lang-option selected" data-lang="zh-CN" onclick="selectLang('zh-CN', this)">
+      <div class="radio"></div>
+      <div class="label">
+        <span class="native">简体中文</span>
+        <span class="english">Simplified Chinese</span>
+      </div>
+    </button>
+    <button class="lang-option" data-lang="zh-TW" onclick="selectLang('zh-TW', this)">
+      <div class="radio"></div>
+      <div class="label">
+        <span class="native">繁體中文</span>
+        <span class="english">Traditional Chinese</span>
+      </div>
+    </button>
+  </div>
+
+  <div class="actions">
+    <button class="btn-confirm" id="btnConfirm" onclick="confirmLang()">确认</button>
+  </div>
+</div>
+
+<script>
+var selectedLang = 'zh-CN';
+function selectLang(lang, el) {
+  selectedLang = lang;
+  document.querySelectorAll('.lang-option').forEach(function(o) { o.classList.remove('selected'); });
+  el.classList.add('selected');
+}
+function confirmLang() {
+  window.location.href = 'select.html?lang=' + selectedLang;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<title>管理面板</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Google Sans','Roboto',Arial,'Microsoft YaHei',sans-serif;background:#f8f9fa;color:#202124;min-height:100vh}
+.header{background:#fff;border-bottom:1px solid #dadce0;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10}
+.header h1{font-size:18px;font-weight:500}
+.header-actions{display:flex;align-items:center;gap:8px}
+.header select{padding:6px 10px;border:1px solid #dadce0;border-radius:4px;font-size:12px;font-family:inherit;outline:none}
+.header select:focus{border-color:#1a73e8}
+.btn{padding:7px 14px;border-radius:4px;font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;border:1px solid #dadce0;background:#fff;color:#5f6368;transition:background .15s}
+.btn:hover{background:#f1f3f4}
+.btn-primary{background:#1a73e8;color:#fff;border-color:#1a73e8}
+.btn-primary:hover{background:#1669d0}
+.btn-danger{color:#d93025;border-color:#d93025}
+.btn-danger:hover{background:#fce8e6}
+.btn-sm{padding:4px 10px;font-size:12px}
+.content{max-width:1000px;margin:20px auto;padding:0 24px}
+.section{background:#fff;border:1px solid #dadce0;border-radius:8px;padding:20px;margin-bottom:16px}
+.section-title{font-size:16px;font-weight:500;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
+.form-group{margin-bottom:12px}
+.form-group label{display:block;font-size:13px;color:#5f6368;margin-bottom:4px;font-weight:500}
+.form-group input,.form-group textarea,.form-group select{width:100%;padding:8px 12px;border:1px solid #dadce0;border-radius:4px;font-size:14px;font-family:inherit;outline:none}
+.form-group input:focus,.form-group textarea:focus,.form-group select:focus{border-color:#1a73e8;box-shadow:0 0 0 2px rgba(26,115,232,.15)}
+.form-group textarea{resize:vertical;min-height:60px}
+.toggle{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
+.toggle-switch{width:40px;height:22px;background:#dadce0;border-radius:11px;position:relative;transition:background .2s;flex-shrink:0}
+.toggle-switch.on{background:#1a73e8}
+.toggle-switch::after{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;background:#fff;border-radius:50%;transition:left .2s}
+.toggle-switch.on::after{left:20px}
+.toggle-label{font-size:14px;color:#202124}
+.toggle-hint{font-size:11px;color:#d93025;margin-top:4px;margin-left:48px;display:none}
+.toggle-hint.show{display:block}
+.toggle.toggle-locked{cursor:not-allowed;opacity:.55;pointer-events:none}
+.toggle.toggle-locked .toggle-switch{background:#c4c7cc}
+.toggle.toggle-locked .toggle-switch.on{background:#8ab4f8}
+.question-editor{border:1px solid #e8eaed;border-radius:8px;padding:14px;margin-bottom:10px;background:#fafafa}
+.question-editor .qe-header{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.question-editor .qe-header .qe-num{font-size:12px;color:#5f6368;font-weight:500}
+.option-row{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.option-row input{flex:1}
+.option-row .btn-del{color:#d93025;cursor:pointer;font-size:16px;padding:0 4px;background:none;border:none}
+.item-card{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border:1px solid #e8eaed;border-radius:8px;margin-bottom:8px;transition:background .15s}
+.item-card:hover{background:#f8f9fa}
+.item-card .item-info{flex:1}
+.item-card .item-name{font-size:14px;font-weight:500;color:#202124}
+.item-card .item-meta{font-size:12px;color:#5f6368;margin-top:2px}
+.item-card .item-badge{font-size:11px;padding:2px 8px;border-radius:10px;margin-left:8px}
+.item-badge.survey{background:#e8f0fe;color:#1a73e8}
+.item-badge.vote{background:#fce8e6;color:#ea4335}
+.item-card .item-actions{display:flex;gap:4px;flex-shrink:0}
+.result-card{background:#fff;border:1px solid #e8eaed;border-radius:8px;padding:12px 16px;margin-bottom:8px}
+.result-header{display:flex;justify-content:space-between;font-size:12px;color:#5f6368;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #f1f3f4;flex-wrap:wrap;gap:4px}
+.answer-row{font-size:13px;padding:3px 0;color:#202124;display:flex;gap:6px}
+.a-label{color:#5f6368;white-space:nowrap}
+.empty{text-align:center;padding:40px;color:#5f6368;font-size:14px}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:100;display:none;align-items:center;justify-content:center}
+.modal-overlay.show{display:flex}
+.modal{background:#fff;border-radius:8px;padding:24px;max-width:600px;width:calc(100% - 32px);max-height:80vh;overflow-y:auto}
+.modal h3{font-size:16px;font-weight:500;margin-bottom:16px}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.login-page{display:none;max-width:400px;margin:80px auto;text-align:center}
+.login-page h2{font-size:20px;font-weight:400;margin-bottom:20px}
+.login-page input{width:100%;padding:10px 14px;font-size:16px;border:1px solid #dadce0;border-radius:4px;outline:none;margin-bottom:12px;font-family:inherit}
+.login-page input:focus{border-color:#1a73e8;box-shadow:0 0 0 2px rgba(26,115,232,.15)}
+.login-error{color:#d93025;font-size:13px;margin-bottom:8px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#323232;color:#fff;padding:10px 20px;border-radius:4px;font-size:13px;z-index:200;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.show{opacity:1}
+.verify-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:300;display:none;align-items:center;justify-content:center}
+.verify-overlay.show{display:flex}
+.verify-box{background:#fff;border-radius:12px;padding:40px 48px;text-align:center;box-shadow:0 4px 24px rgba(0,0,0,.15)}
+.verify-box .spinner{width:36px;height:36px;border:3px solid #e8eaed;border-top-color:#1a73e8;border-radius:50%;margin:0 auto 16px;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.verify-box .vtext{font-size:16px;color:#202124;font-weight:500}
+.verify-box .vhint{font-size:12px;color:#5f6368;margin-top:4px}
+.confirm-modal{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:250;display:none;align-items:center;justify-content:center}
+.confirm-modal.show{display:flex}
+.confirm-box{background:#fff;border-radius:8px;padding:24px;max-width:420px;width:calc(100% - 32px);text-align:center}
+.confirm-box h3{font-size:16px;font-weight:500;margin-bottom:8px;color:#202124}
+.confirm-box p{font-size:14px;color:#5f6368;margin-bottom:20px;line-height:1.5}
+.confirm-box input{width:100%;padding:10px 14px;font-size:14px;border:1px solid #dadce0;border-radius:4px;outline:none;margin-bottom:12px;font-family:inherit}
+.confirm-box input:focus{border-color:#1a73e8;box-shadow:0 0 0 2px rgba(26,115,232,.15)}
+.confirm-box .c-error{color:#d93025;font-size:12px;margin-bottom:8px;display:none}
+.confirm-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+  .modal-icon{width:56px;height:56px;margin:0 auto 16px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+  .modal-icon.success{background:#e6f4ea}
+  .modal-icon.error{background:#fce8e6}
+  .modal-icon.warn{background:#fef7e0}
+  .modal-icon svg{width:28px;height:28px}
+  .vote-settings{background:#fef7f5;border:1px solid #fce8e6;border-radius:8px;padding:14px;margin-top:12px}
+  .vote-settings .vs-title{font-size:13px;font-weight:500;color:#ea4335;margin-bottom:10px}
+  .id-badge{font-size:11px;padding:1px 6px;border-radius:4px;background:#f1f3f4;color:#5f6368;font-family:monospace;margin-left:6px;letter-spacing:.5px}
+  .search-box{position:relative;margin-bottom:12px}
+  .search-box input{width:100%;padding:10px 14px 10px 38px;border:1px solid #dadce0;border-radius:8px;font-size:14px;font-family:inherit;outline:none}
+  .search-box input:focus{border-color:#1a73e8;box-shadow:0 0 0 2px rgba(26,115,232,.15)}
+  .search-box .search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#9aa0a6;pointer-events:none}
+  .max-votes-row{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:#5f6368}
+  .max-votes-row input{width:60px;padding:4px 8px;border:1px solid #dadce0;border-radius:4px;font-size:12px;text-align:center;font-family:inherit;outline:none}
+  .max-votes-row input:focus{border-color:#1a73e8}
+  .form-group input[type=checkbox],.qe-header select{width:auto}
+.qe-header .btn-del{cursor:pointer;background:none;border:0;color:#d93025}
+.header-actions,.section-title,.header,.item-card,.item-actions,.answer-row{flex-wrap:wrap;gap:8px}
+.item-info,.option-row input{min-width:0}
+.a-label{white-space:normal}
+.item-card,.result-card{overflow-wrap:anywhere}
+.id-badge{cursor:pointer}
+.login-page{padding:0 16px}
+@media(max-width:560px){.content,.header{padding:12px}.section,.modal{padding:14px}.item-card .item-info{flex-basis:100%}.header{position:static}}
+</style>
+</head>
+<body>
+
+<!-- 登录 -->
+<div class="login-page" id="loginPage">
+  <select id="loginLang" onchange="changeAdminLang(this.value)" style="margin-bottom:16px"></select>
+  <h2 id="loginTitle">管理面板</h2>
+  <input type="password" id="loginPwd" autocomplete="current-password" placeholder="请输入管理员密码" onkeydown="if(event.key==='Enter')doLogin()">
+  <input type="password" id="loginPwdConfirm" autocomplete="new-password" placeholder="请确认密码" style="display:none" onkeydown="if(event.key==='Enter')doLogin()">
+  <div class="login-error" id="loginError"></div>
+  <button class="btn btn-primary" id="loginBtn" onclick="doLogin()" style="width:100%">登录</button>
+</div>
+
+<!-- 主面板 -->
+<div id="mainPanel" style="display:none">
+  <div class="header">
+    <h1 data-i18n="loginTitle">管理面板</h1>
+    <div class="header-actions">
+      <select id="adminLang" onchange="changeAdminLang(this.value)">
+        <option value="zh-CN">简体中文</option>
+        <option value="zh-TW">繁體中文</option>
+        <option value="en">English</option>
+      </select>
+      <button class="btn btn-sm" data-i18n="exportBtn" onclick="exportData()">导出</button>
+      <button class="btn btn-sm" data-i18n="importBtn" onclick="importData()">导入</button>
+      <button class="btn btn-sm" data-i18n="changePwd" onclick="showChangePwd()">修改密码</button>
+      <button class="btn btn-sm btn-danger" data-i18n="logout" onclick="logout()">登出</button>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="section">
+      <div class="section-title" data-i18n="settings">系统设置</div>
+      <div class="toggle" onclick="toggleFreshStart()">
+        <div class="toggle-switch" id="freshToggle"></div>
+        <span class="toggle-label" id="freshLabel">下次启动视为全新启动</span>
+      </div>
+      <div class="toggle-hint" id="freshHint" data-i18n="freshHint">更改会在下次启动时生效</div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">
+        <span data-i18n="projects">项目管理</span>
+        <button class="btn btn-primary btn-sm" style="background:#1a73e8" data-i18n="newSurvey" onclick="showAddItem('survey')">+ 新建问卷</button>
+        <button class="btn btn-primary btn-sm" style="background:#ea4335;border-color:#ea4335" data-i18n="newVote" onclick="showAddItem('vote')">+ 新建投票</button>
+      </div>
+      <div class="search-box"><input id="search" type="search" oninput="renderItemsList()"></div>
+      <div id="itemsList"><div class="empty">暂无项目</div></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span data-i18n="results">查看结果</span><button class="btn btn-sm" id="refresh" data-i18n="refresh" onclick="refreshData()">刷新</button></div>
+      <div class="form-group">
+        <select id="resultItemSelect" onchange="refreshData()">
+          <option value="">-- 选择项目 --</option>
+        </select>
+      </div>
+      <div id="resultsContainer"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 编辑弹窗 -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal" id="editModalContent"></div>
+</div>
+
+<!-- 验证等待弹窗 -->
+<div class="verify-overlay" id="verifyOverlay">
+  <div class="verify-box">
+    <div class="spinner"></div>
+    <div class="vtext" id="verifyText">正在验证密码</div>
+    <div class="vhint" data-i18n="verifyHint">请稍候，验证中...</div>
+  </div>
+</div>
+
+<!-- 二次验证弹窗 -->
+<div class="confirm-modal" id="confirmModal">
+  <div class="confirm-box">
+    <h3 id="confirmTitle">验证管理员身份</h3>
+    <p id="confirmDesc">请输入管理员密码以继续</p>
+    <input type="password" id="confirmPwd" placeholder="管理员密码">
+    <div class="c-error" id="confirmError">密码错误</div>
+    <div class="confirm-actions">
+      <button class="btn" data-i18n="cancel" onclick="closeConfirm()">取消</button>
+      <button class="btn btn-primary" id="confirmBtn" data-i18n="verifyBtn" onclick="doConfirmAction()">验证</button>
+    </div>
+  </div>
+</div>
+
+<!-- 最终确认弹窗 -->
+<div class="confirm-modal" id="finalConfirmModal">
+  <div class="confirm-box">
+    <h3 id="finalConfirmTitle">确认操作</h3>
+    <p id="finalConfirmDesc">此操作不可撤销，确定继续吗？</p>
+    <div class="confirm-actions">
+      <button class="btn" data-i18n="cancel" onclick="closeConfirm()">取消</button>
+      <button class="btn btn-danger" data-i18n="finalConfirmBtn" onclick="executeFinalAction()">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" role="status" id="toast"></div>
+
+<script src="/client.js"></script>
+<script>
+'use strict';
+var T = {
+  'zh-CN': {
+    loginTitle: '管理面板', loginSetup: '首次使用，请设置管理员密码', loginNormal: '请输入管理员密码',
+    loginBtn: '登录', setupBtn: '设置密码', loginError: '密码错误', setupError: '密码至少4位',
+    pwdMismatch: '两次输入的密码不一致', confirmPwdPlaceholder: '请确认密码',
+    logout: '登出', settings: '系统设置', changePwd: '修改密码',
+    freshLabel: '下次启动清除所有项目和答卷，保留管理员密码',
+    freshOn: '已开启', freshOff: '已关闭',
+    newSurvey: '+ 新建问卷', newVote: '+ 新建投票', selectItem: '-- 选择项目 --',
+    editItem: '编辑项目', createItem: '新建项目', save: '保存', cancel: '取消', delete: '删除',
+    title: '标题', description: '描述（可选）', type: '类型', survey: '问卷', vote: '投票',
+    questions: '题目', addQuestion: '+ 添加题目', single: '单选', multiple: '多选', text: '填空',
+    option: '选项', addOption: '+ 添加选项', required: '必答',
+    ipLimit: 'IP限制次数（0=不限制）', clearResults: '清空结果', clearAllResults: '清空此项目所有结果',
+    confirmDelete: '确定要删除此项目吗？', confirmClear: '确定要清空所有结果吗？',
+    noItems: '暂无项目', noResults: '暂无结果', empty: '（空）',
+    oldPwd: '旧密码', newPwd: '新密码', pwdChanged: '密码已修改', pwdWrong: '旧密码错误',
+    questionText: '题目文字', true: '是', false: '否',
+    voteQuestions: '投票项', voteAddQuestion: '+ 添加投票项', voteOption: '候选人', voteAddOption: '+ 添加候选人', voteRequired: '必选', voteQuestionText: '投票项名称',
+    voteSingle: '单选', voteMultiple: '多选',
+    quiz: '问卷', voteLabel: '投票', questionsCount: '个题目',
+    ipLimitLabel: 'IP限制: ', ipUnlimited: '不限制',
+    saveFailed: '保存失败', exportOk: '数据已复制到剪贴板', importOk: '数据导入成功', importFail: '数据格式错误',
+    fingerprint: '浏览器指纹',
+    verifyTitle: '验证管理员身份', verifyDesc: '请输入管理员密码以继续',
+    verifyBtn: '验证', verifyError: '密码错误',
+    finalConfirmTitle: '确认操作', finalConfirmDesc: '此操作不可撤销，确定继续吗？',
+    finalConfirmBtn: '确定',
+    verifying: '正在验证密码', verifyHint: '请稍候，验证中...',
+    itemPassword: '访问密码', itemPasswordHint: '设置后用户需输入密码才能访问',
+    requireUsername: '要求填写用户名', requireUsernameHint: '开启后用户需填写用户名才能提交',
+    passwordLabel: '密码保护', usernameLabel: '用户名',
+    hasPassword: '有密码', noPassword: '无密码',
+    anonymous: '匿名', named: '需用户名',
+    preventDupUser: '禁止同一用户名重复提交', preventDupUserHint: '开启后同名用户无法重复提交',
+    noDupUser: '禁止重名', allowDupUser: '允许重名',
+    preventDupUserLocked: '需要先开启"要求填写用户名"',
+    itemPasswordHint2: '留空保持原密码不变（输入新密码则更新）',
+      createSurvey: '新建问卷', createVote: '新建投票',
+      minQuestions: '至少需要一道题目', minCandidates: '投票每个选项至少需要2个候选人',
+      maxVotesLabel: '每人最多可选', maxVotesHint: '票（0=不限制）',
+      showResultsBefore: '允许参与者在答题之前查看结果',
+      showResultsAfter: '允许参与者在答完后查看结果',
+      voteSettingsTitle: '投票设置',
+      idLabel: 'ID', copyId: '点击复制ID',
+      searchPlaceholder: '搜索关键词或ID...',
+      noSearchResults: '未找到匹配的项目',
+    projects: '项目管理',
+    results: '查看结果',
+    refresh: '刷新',
+    freshHint: '更改会在下次启动时生效',
+    exportBtn: '导出',
+    importBtn: '导入',
+    paste: '粘贴备份 JSON，导入会替换所有项目和答卷',
+    removePwd: '移除访问密码',
+    invalidLimit: '请填写有效的次数和票数',
+    duplicate: '选项不能重复',
+    stale: '数据已更新，请刷新后重试',
+    hasResults: '已有答卷，无法删除题目、更换题型或更改已有选项。可新建项目。',
+    unavailable: '请求失败，请重试',
+    expired: '请重新登录',
+    limited: '尝试次数过多，请稍后重试',
+    copied: '已复制',
+    responses: '份答卷',
+    invalid: '请检查题目和选项是否填写完整'
+    },
+  'zh-TW': {
+    loginTitle: '管理面板', loginSetup: '首次使用，請設定管理員密碼', loginNormal: '請輸入管理員密碼',
+    loginBtn: '登入', setupBtn: '設定密碼', loginError: '密碼錯誤', setupError: '密碼至少4位',
+    pwdMismatch: '兩次輸入的密碼不一致', confirmPwdPlaceholder: '請確認密碼',
+    logout: '登出', settings: '系統設定', changePwd: '修改密碼',
+    freshLabel: '下次啟動清除所有項目和答卷，保留管理員密碼',
+    freshOn: '已開啟', freshOff: '已關閉',
+    newSurvey: '+ 新增問卷', newVote: '+ 新增投票', selectItem: '-- 選擇項目 --',
+    editItem: '編輯項目', createItem: '新增項目', save: '儲存', cancel: '取消', delete: '刪除',
+    title: '標題', description: '描述（可選）', type: '類型', survey: '問卷', vote: '投票',
+    questions: '題目', addQuestion: '+ 新增題目', single: '單選', multiple: '多選', text: '填空',
+    option: '選項', addOption: '+ 新增選項', required: '必答',
+    ipLimit: 'IP限制次數（0=不限制）', clearResults: '清空結果', clearAllResults: '清空此項目所有結果',
+    confirmDelete: '確定要刪除此項目嗎？', confirmClear: '確定要清空所有結果嗎？',
+    noItems: '暫無項目', noResults: '暫無結果', empty: '（空）',
+    oldPwd: '舊密碼', newPwd: '新密碼', pwdChanged: '密碼已修改', pwdWrong: '舊密碼錯誤',
+    questionText: '題目文字', true: '是', false: '否',
+    voteQuestions: '投票項', voteAddQuestion: '+ 新增投票項', voteOption: '候選人', voteAddOption: '+ 新增候選人', voteRequired: '必選', voteQuestionText: '投票項名稱',
+    voteSingle: '單選', voteMultiple: '多選',
+    quiz: '問卷', voteLabel: '投票', questionsCount: '個題目',
+    ipLimitLabel: 'IP限制: ', ipUnlimited: '不限制',
+    saveFailed: '儲存失敗', exportOk: '資料已複製到剪貼簿', importOk: '資料匯入成功', importFail: '資料格式錯誤',
+    fingerprint: '瀏覽器指紋',
+    verifyTitle: '驗證管理員身份', verifyDesc: '請輸入管理員密碼以繼續',
+    verifyBtn: '驗證', verifyError: '密碼錯誤',
+    finalConfirmTitle: '確認操作', finalConfirmDesc: '此操作不可撤銷，確定繼續嗎？',
+    finalConfirmBtn: '確定',
+    verifying: '正在驗證密碼', verifyHint: '請稍候，驗證中...',
+    itemPassword: '訪問密碼', itemPasswordHint: '設定後用戶需輸入密碼才能訪問',
+    requireUsername: '要求填寫用戶名', requireUsernameHint: '開啟後用戶需填寫用戶名才能提交',
+    passwordLabel: '密碼保護', usernameLabel: '用戶名',
+    hasPassword: '有密碼', noPassword: '無密碼',
+    anonymous: '匿名', named: '需用戶名',
+    preventDupUser: '禁止同一用戶名重複提交', preventDupUserHint: '開啟後同名用戶無法重複提交',
+    noDupUser: '禁止重名', allowDupUser: '允許重名',
+    preventDupUserLocked: '需要先開啟"要求填寫用戶名"',
+      itemPasswordHint2: '留空保持原密碼不變（輸入新密碼則更新）',
+      createSurvey: '新建問卷', createVote: '新建投票',
+      minQuestions: '至少需要一道題目', minCandidates: '投票每個選項至少需要2個候選人',
+      maxVotesLabel: '每人最多可選', maxVotesHint: '票（0=不限制）',
+      showResultsBefore: '允許參與者在答題之前查看結果',
+      showResultsAfter: '允許參與者在答完後查看結果',
+      voteSettingsTitle: '投票設定',
+      idLabel: 'ID', copyId: '點擊複製ID',
+      searchPlaceholder: '搜尋關鍵詞或ID...',
+      noSearchResults: '未找到匹配的項目',
+    projects: '項目管理',
+    results: '查看結果',
+    refresh: '重新整理',
+    freshHint: '變更將於下次啟動生效',
+    exportBtn: '匯出',
+    importBtn: '匯入',
+    paste: '貼上備份 JSON，匯入會取代所有項目和答卷',
+    removePwd: '移除訪問密碼',
+    invalidLimit: '請填寫有效的次數和票數',
+    duplicate: '選項不能重複',
+    stale: '資料已更新，請重新整理後重試',
+    hasResults: '已有答卷，無法刪除題目、更換題型或變更已有選項。可新增項目。',
+    unavailable: '請求失敗，請重試',
+    expired: '請重新登入',
+    limited: '嘗試次數過多，請稍後重試',
+    copied: '已複製',
+    responses: '份答卷',
+    invalid: '請檢查題目和選項是否填寫完整'
+    },
+  'en': {
+    loginTitle: 'Admin Panel', loginSetup: 'First time - set admin password', loginNormal: 'Enter admin password',
+    loginBtn: 'Login', setupBtn: 'Set Password', loginError: 'Incorrect password', setupError: 'Password must be at least 4 characters',
+    pwdMismatch: 'Passwords do not match', confirmPwdPlaceholder: 'Confirm password',
+    logout: 'Logout', settings: 'System Settings', changePwd: 'Change Password',
+    freshLabel: 'Clear all projects and responses on next startup. Keep the admin password.',
+    freshOn: 'Enabled', freshOff: 'Disabled',
+    newSurvey: '+ New Survey', newVote: '+ New Vote', selectItem: '-- Select item --',
+    editItem: 'Edit Item', createItem: 'New Item', save: 'Save', cancel: 'Cancel', delete: 'Delete',
+    title: 'Title', description: 'Description (optional)', type: 'Type', survey: 'Survey', vote: 'Vote',
+    questions: 'Questions', addQuestion: '+ Add Question', single: 'Single Choice', multiple: 'Multiple Choice', text: 'Text',
+    option: 'Option', addOption: '+ Add Option', required: 'Required',
+    ipLimit: 'IP Limit (0 = unlimited)', clearResults: 'Clear Results', clearAllResults: 'Clear All Results',
+    confirmDelete: 'Are you sure you want to delete this item?', confirmClear: 'Are you sure you want to clear all results?',
+    noItems: 'No items', noResults: 'No results', empty: '(empty)',
+    oldPwd: 'Old Password', newPwd: 'New Password', pwdChanged: 'Password changed', pwdWrong: 'Old password incorrect',
+    questionText: 'Question Text', true: 'Yes', false: 'No',
+    voteQuestions: 'Ballot Items', voteAddQuestion: '+ Add Ballot Item', voteOption: 'Candidate', voteAddOption: '+ Add Candidate', voteRequired: 'Required', voteQuestionText: 'Ballot Item Name',
+    voteSingle: 'Single', voteMultiple: 'Multiple',
+    quiz: 'Survey', voteLabel: 'Vote', questionsCount: 'questions',
+    ipLimitLabel: 'IP Limit: ', ipUnlimited: 'Unlimited',
+    saveFailed: 'Save failed', exportOk: 'Data copied to clipboard', importOk: 'Data imported', importFail: 'Invalid data format',
+    fingerprint: 'Browser Fingerprint',
+    verifyTitle: 'Verify Admin Identity', verifyDesc: 'Enter admin password to continue',
+    verifyBtn: 'Verify', verifyError: 'Incorrect password',
+    finalConfirmTitle: 'Confirm Action', finalConfirmDesc: 'This action cannot be undone. Continue?',
+    finalConfirmBtn: 'Confirm',
+    verifying: 'Verifying password', verifyHint: 'Please wait...',
+    itemPassword: 'Access Password', itemPasswordHint: 'Users will need this password to access',
+    requireUsername: 'Require username', requireUsernameHint: 'Users must provide a username to submit',
+    passwordLabel: 'Password', usernameLabel: 'Username',
+    hasPassword: 'Yes', noPassword: 'None',
+    anonymous: 'Anonymous', named: 'With Username',
+    preventDupUser: 'Prevent duplicate submissions by username', preventDupUserHint: 'Same username cannot vote twice',
+    noDupUser: 'No Dupes', allowDupUser: 'Allowed',
+    preventDupUserLocked: 'Enable "Require username" first',
+      itemPasswordHint2: 'Leave empty to keep current password',
+      createSurvey: 'New Survey', createVote: 'New Vote',
+      minQuestions: 'At least one question required', minCandidates: 'Each vote item needs at least 2 candidates',
+      maxVotesLabel: 'Max votes per person', maxVotesHint: ' (0 = unlimited)',
+      showResultsBefore: 'Allow viewing results before answering',
+      showResultsAfter: 'Allow viewing results after answering',
+      voteSettingsTitle: 'Vote Settings',
+      idLabel: 'ID', copyId: 'Click to copy ID',
+      searchPlaceholder: 'Search by keyword or ID...',
+      noSearchResults: 'No matching items found',
+    projects: 'Projects',
+    results: 'Results',
+    refresh: 'Refresh',
+    freshHint: 'Changes apply on the next startup.',
+    exportBtn: 'Export',
+    importBtn: 'Import',
+    paste: 'Paste backup JSON. Import replaces all projects and responses.',
+    removePwd: 'Remove access password',
+    invalidLimit: 'Check limits and maximum votes.',
+    duplicate: 'Options must be unique.',
+    stale: 'Data changed. Refresh and try again.',
+    hasResults: 'Existing responses depend on the original questions, types and options. Create a new project to change them.',
+    unavailable: 'Request failed. Please try again.',
+    expired: 'Please sign in again.',
+    limited: 'Too many attempts. Try again later.',
+    copied: 'Copied',
+    responses: 'responses',
+    invalid: 'Fill in all questions and options.'
+    }
+};
+
+let adminLang = lang;
+let t = T[adminLang];
+let cached = null;
+let allItems = [];
+let token = null;
+let setup = false;
+let saving = false;
+let confirming = null;
+let verification = null;
+let refreshSequence = 0;
+let toastTimer;
+
+function setToken(value) {
+  token = value;
+  try {
+    if (value) sessionStorage.setItem('admin_token', value);
+    else sessionStorage.removeItem('admin_token');
+  } catch { /* 禁用存储时，仅在本页保留会话。 */ }
+}
+
+function showToast(msg) {
+  clearTimeout(toastTimer);
+  $('toast').textContent = msg;
+  $('toast').classList.add('show');
+  toastTimer = setTimeout(() => $('toast').classList.remove('show'), 3500);
+}
+
+function explain(error) {
+  return ({
+    STALE_DATA: t.stale, HAS_RESULTS: t.hasResults, INVALID_LIMIT: t.invalidLimit,
+    EMPTY_LABEL: t.invalid, MIN_OPTIONS: t.minCandidates, DUPLICATE_OPTIONS: t.duplicate,
+    NO_QUESTIONS: t.minQuestions, INVALID_DATA: t.importFail, INVALID_ANSWER: t.importFail,
+    WRONG_PASSWORD: t.loginError, UNAUTHORIZED: t.expired, RATE_LIMIT: t.limited,
+    BAD_PASSWORD: t.setupError, VERIFY_REQUIRED: t.verifyDesc
+  })[error.code] || t.unavailable;
+}
+
+async function adminApi(path, body) {
+  const key = token;
+  try {
+    const result = await api('admin/' + path, body, { 'X-Auth-Token': key });
+    if (token !== key) throw new Error();
+    return result;
+  } catch (error) {
+    if (error.code === 'UNAUTHORIZED' && token === key) showLogin(false);
+    throw error;
+  }
+}
+
+function changeAdminLang(value) {
+  adminLang = value;
+  t = T[value];
+  document.documentElement.lang = value;
+  document.title = t.loginTitle;
+  $('adminLang').value = $('loginLang').value = value;
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t[el.dataset.i18n]; });
+  $('loginTitle').textContent = setup ? t.loginSetup : t.loginNormal;
+  $('loginBtn').textContent = setup ? t.setupBtn : t.loginBtn;
+  $('loginPwd').placeholder = setup ? t.loginSetup : t.loginNormal;
+  $('loginPwdConfirm').placeholder = t.confirmPwdPlaceholder;
+  $('confirmPwd').placeholder = t.loginNormal;
+  $('freshLabel').textContent = t.freshLabel;
+  $('search').placeholder = t.searchPlaceholder;
+  if (cached) renderPanel(cached);
+}
+
+function showLogin(initial) {
+  setToken(null);
+  cached = null;
+  allItems = [];
+  setup = initial;
+  refreshSequence++;
+  $('refresh').disabled = false;
+  $('itemsList').inert = false;
+  closeModal();
+  closeConfirm();
+  $('loginPage').style.display = 'block';
+  $('mainPanel').style.display = 'none';
+  $('loginPwd').value = $('loginPwdConfirm').value = $('loginError').textContent = '';
+  $('loginPwdConfirm').style.display = setup ? 'block' : 'none';
+  $('loginPwd').autocomplete = setup ? 'new-password' : 'current-password';
+  $('itemsList').replaceChildren();
+  $('resultsContainer').replaceChildren();
+  $('resultItemSelect').replaceChildren();
+  $('search').value = '';
+  changeAdminLang(adminLang);
+}
+
+async function init() {
+  $('loginLang').innerHTML = $('adminLang').innerHTML;
+  changeAdminLang(lang);
+  try { token = sessionStorage.getItem('admin_token'); } catch {}
+  try {
+    if (token) return renderPanel(await adminApi('data'));
+    showLogin((await api('admin/status')).needSetup);
+  } catch (err) {
+    showLogin(false);
+    $('loginError').textContent = explain(err);
+  }
+}
+
+async function doLogin() {
+  if ($('loginBtn').disabled) return;
+  const password = $('loginPwd').value;
+  const err = $('loginError');
+  if (setup && password.length < 4) { err.textContent = t.setupError; return; }
+  if (setup && password !== $('loginPwdConfirm').value) { err.textContent = t.pwdMismatch; return; }
+  err.textContent = '';
+  $('loginBtn').disabled = true;
+  $('verifyOverlay').classList.add('show');
+  $('verifyText').textContent = t.verifying;
+  try {
+    const response = await api(setup ? 'admin/setup' : 'admin/login', { password });
+    setToken(response.token);
+    $('loginPwd').value = $('loginPwdConfirm').value = '';
+    setup = false;
+    renderPanel(await adminApi('data'));
+  } catch (error) {
+    if (error.needSetup || error.code === 'ALREADY_SETUP') showLogin(!!error.needSetup);
+    else {
+      changeAdminLang(adminLang);
+      $('loginPwdConfirm').style.display = setup ? 'block' : 'none';
+      err.textContent = explain(error);
+    }
+  } finally {
+    $('loginBtn').disabled = false;
+    $('verifyOverlay').classList.remove('show');
+  }
+}
+
+async function logout() {
+  const key = token;
+  showLogin(false);
+  try { await api('admin/logout', {}, { 'X-Auth-Token': key }); }
+  catch { showToast(t.unavailable); }
+}
+
+function renderPanel(data) {
+  cached = data;
+  allItems = data.items;
+  $('loginPage').style.display = 'none';
+  $('mainPanel').style.display = 'block';
+  $('freshToggle').classList.toggle('on', data.freshStart);
+  $('freshHint').classList.toggle('show', data.freshStart);
+  renderItemsList();
+  const select = $('resultItemSelect');
+  const selected = select.value;
+  select.replaceChildren(new Option(t.selectItem, ''));
+  for (const item of allItems) {
+    select.add(new Option(item.title + ' [' + t[item.type] + ']', item.id));
+  }
+  select.value = allItems.some(i => i.id === selected) ? selected : '';
+  loadResults();
+}
+
+async function refreshData() {
+  if (saving) return false;
+  const sequence = ++refreshSequence;
+  $('refresh').disabled = true;
+  $('itemsList').inert = true;
+  $('resultsContainer').replaceChildren();
+  try {
+    const data = await adminApi('data');
+    if (sequence !== refreshSequence) return false;
+    renderPanel(data);
+    return true;
+  } catch (error) {
+    showToast(explain(error));
+    return false;
+  } finally {
+    if (sequence === refreshSequence) {
+      $('refresh').disabled = false;
+      $('itemsList').inert = false;
+    }
+  }
+}
+
+async function saveData(changes, extra = {}) {
+  if (saving || !cached) return false;
+  saving = true;
+  refreshSequence++;
+  $('refresh').disabled = false;
+  $('itemsList').inert = false;
+  $('mainPanel').inert = true;
+  $('editModal').inert = true;
+  try {
+    const data = { ...changes, revision: cached.revision, resultCount: cached.resultCount };
+    const response = await adminApi('save', { data, ...extra });
+    if (!response.success || !response.data) throw new Error();
+    renderPanel(response.data);
+    return true;
+  } catch (error) {
+    showToast(explain(error));
+    return false;
+  } finally {
+    saving = false;
+    $('mainPanel').inert = false;
+    $('editModal').inert = false;
+  }
+}
+
+function definitions() {
+  return allItems.map(({ results, ...definition }) => definition);
+}
+
+function requireVerify(callback, description) {
+  confirming = callback;
+  $('confirmTitle').textContent = t.verifyTitle;
+  $('confirmDesc').textContent = description;
+  $('confirmPwd').value = '';
+  $('confirmError').style.display = 'none';
+  $('confirmModal').classList.add('show');
+  $('confirmPwd').focus();
+}
+
+function closeConfirm() {
+  $('confirmModal').classList.remove('show');
+  $('finalConfirmModal').classList.remove('show');
+  $('confirmPwd').value = '';
+  confirming = null;
+  verification = null;
+}
+
+async function doConfirmAction() {
+  const action = confirming;
+  const password = $('confirmPwd').value;
+  if (!password || !action || $('confirmBtn').disabled) return;
+  $('confirmBtn').disabled = true;
+  try {
+    const response = await adminApi('verify', { password });
+    if (action !== confirming) return;
+    verification = response.verification;
+    $('confirmPwd').value = '';
+    $('confirmModal').classList.remove('show');
+    $('finalConfirmTitle').textContent = t.finalConfirmTitle;
+    $('finalConfirmDesc').textContent = t.finalConfirmDesc;
+    $('finalConfirmModal').classList.add('show');
+  } catch (error) {
+    $('confirmError').textContent = explain(error);
+    $('confirmError').style.display = 'block';
+  } finally {
+    $('confirmBtn').disabled = false;
+  }
+}
+
+function executeFinalAction() {
+  const action = confirming;
+  const key = verification;
+  closeConfirm();
+  if (action && key) action(key);
+}
+
+function toggleFreshStart() {
+  const freshStart = !cached.freshStart;
+  requireVerify(async verification => {
+    if (await saveData({ freshStart }, { verification })) showToast(freshStart ? t.freshOn : t.freshOff);
+  }, t.freshLabel);
+}
+
+function showChangePwd() {
+  $('editModalContent').innerHTML = '<h3>' + t.changePwd + '</h3>' +
+    '<form id="passwordForm"><div class="form-group"><input id="oldPwd" type="password" autocomplete="current-password" required placeholder="' + t.oldPwd + '"></div>' +
+    '<div class="form-group"><input id="newPwd" type="password" autocomplete="new-password" required minlength="4" placeholder="' + t.newPwd + '"></div>' +
+    '<div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">' + t.cancel +
+    '</button><button class="btn btn-primary">' + t.save + '</button></div></form>';
+  $('editModal').classList.add('show');
+  $('passwordForm').onsubmit = async event => {
+    event.preventDefault();
+    if ($('editModal').inert) return;
+    $('editModal').inert = true;
+    try {
+      const result = await adminApi('change-password', { oldPassword: $('oldPwd').value, newPassword: $('newPwd').value });
+      setToken(result.token);
+      closeModal();
+      showToast(t.pwdChanged);
+    } catch (error) {
+      showToast(explain(error));
+    } finally {
+      $('editModal').inert = false;
+    }
+  };
+}
+
+async function copyText(value, message) {
+  try {
+    await navigator.clipboard.writeText(value);
+    showToast(message);
+  } catch {
+    prompt(t.exportBtn, value);
+  }
+}
+
+async function exportData() {
+  if (await refreshData()) copyText(JSON.stringify({ items: cached.items }, null, 2), t.exportOk);
+}
+
+function importData() {
+  const json = prompt(t.paste);
+  if (!json) return;
+  try {
+    const data = JSON.parse(json);
+    if (!Array.isArray(data.items)) throw new Error();
+    requireVerify(async verification => {
+      if (await saveData({ items: data.items }, { operation: 'import', verification })) showToast(t.importOk);
+    }, t.paste);
+  } catch {
+    showToast(t.importFail);
+  }
+}
+
+function renderItemsList() {
+  const query = $('search').value.trim().toLowerCase();
+  const list = $('itemsList');
+  list.replaceChildren();
+  for (const item of allItems) {
+    if (query && ![item.title, item.description, item.shortId].some(value => value?.toLowerCase().includes(query))) continue;
+    const card = document.createElement('div');
+    card.className = 'item-card';
+    const type = item.type === 'vote' ? 'vote' : 'survey';
+    const meta = [
+      item.questions.length + ' ' + t.questionsCount, t.ipLimitLabel + (item.ipLimit || t.ipUnlimited),
+      (item.results?.length || 0) + ' ' + t.responses, item.password ? t.hasPassword : t.noPassword,
+      item.requireUsername ? t.named : t.anonymous, item.preventDuplicateUsername ? t.noDupUser : t.allowDupUser
+    ];
+    card.innerHTML = '<div class="item-info"><div class="item-name">' + escHtml(item.title) +
+      '<span class="item-badge ' + type + '">' + t[type] + '</span>' +
+      '<span class="id-badge" title="' + t.copyId + '">' + escHtml(item.shortId) + '</span></div>' +
+      '<div class="item-meta">' + escHtml(meta.join(' | ')) + '</div></div>' +
+      '<div class="item-actions"><button class="btn btn-sm">' + t.editItem +
+      '</button><button class="btn btn-sm btn-danger">' + t.delete + '</button></div>';
+    card.querySelector('.id-badge').onclick = () => copyText(item.shortId, t.copied);
+    card.querySelector('button').onclick = () => showItemEditor(item);
+    card.querySelector('.btn-danger').onclick = () => requireVerify(verification =>
+      saveData({ items: definitions().filter(i => i.id !== item.id) }, { verification }), t.confirmDelete + ' ' + item.title);
+    list.append(card);
+  }
+  if (!list.children.length) list.innerHTML = '<div class="empty">' + (query ? t.noSearchResults : t.noItems) + '</div>';
+}
+
+function loadResults() {
+  const container = $('resultsContainer');
+  const item = allItems.find(i => i.id === $('resultItemSelect').value);
+  container.replaceChildren();
+  if (!item) return;
+  if (!item.results?.length) {
+    container.innerHTML = '<div class="empty">' + t.noResults + '</div>';
+    return;
+  }
+  container.innerHTML = item.results.slice().reverse().map(row => {
+    const user = row.username ? ' | ' + t.usernameLabel + ' ' + escHtml(row.username) : '';
+    const answers = item.questions.map(q => {
+      const input = row.answers?.[q.id];
+      const value = input?.value ?? input;
+      let answer = value;
+      if (q.type !== 'text') {
+        const indices = Array.isArray(value) ? value : [value];
+        answer = indices.map(i => q.options?.[i]).filter(Boolean).join(', ');
+        if (input?.other) answer += ' (' + input.other + ')';
+      }
+      return '<div class="answer-row"><span class="a-label">' + escHtml(q.text) +
+        '</span><span>' + escHtml(answer || t.empty) + '</span></div>';
+    }).join('');
+    return '<div class="result-card"><div class="result-header"><span>#' + escHtml(row.id) + user +
+      '</span><span>' + new Date(row.time).toLocaleString(adminLang) + '</span></div>' + answers + '</div>';
+  }).join('');
+  const button = document.createElement('button');
+  button.className = 'btn btn-danger btn-sm';
+  button.textContent = t.clearAllResults;
+  button.onclick = () => requireVerify(async verification => {
+    if (await saveData({}, { operation: 'clear', clearId: item.id, verification })) showToast(t.clearResults);
+  }, t.confirmClear + ' ' + item.title);
+  container.append(button);
+}
+
+function showAddItem(type) { showItemEditor(null, type); }
+
+function showItemEditor(item, defaultType) {
+  var modal = document.getElementById('editModal');
+  var content = document.getElementById('editModalContent');
+  var isNew = !item;
+  var data = item || { type: defaultType || 'survey', title: '', description: '', questions: [], ipLimit: 0, password: null, requireUsername: false, preventDuplicateUsername: false, showResultsBefore: false, showResultsAfter: true };
+
+  var html = '<h3>' + (isNew ? (data.type === 'survey' ? t.createSurvey : t.createVote) : t.editItem) + '</h3>';
+  html += '<div class="form-group"><label>' + t.type + '</label><select id="editType" onchange="changeEditType(this.value)"><option value="survey"' + (data.type === 'survey' ? ' selected' : '') + '>' + t.survey + '</option><option value="vote"' + (data.type === 'vote' ? ' selected' : '') + '>' + t.vote + '</option></select></div>';
+  html += '<div class="form-group"><label>' + t.title + '</label><input type="text" id="editTitle" value="' + escHtml(data.title) + '"></div>';
+  html += '<div class="form-group"><label>' + t.description + '</label><textarea id="editDesc">' + escHtml(data.description || '') + '</textarea></div>';
+  html += '<div class="form-group"><label>' + t.ipLimit + '</label><input type="number" id="editIpLimit" value="' + Number(data.ipLimit || 0) + '" min="0"></div>';
+
+  // 项目密码
+  var pwdPlaceholder = data.password ? t.itemPasswordHint2 : t.itemPasswordHint;
+  html += '<div class="form-group"><label>' + t.itemPassword + '</label><input type="password" id="editItemPwd" value="" placeholder="' + pwdPlaceholder + '"></div>';
+
+  if (data.password) {
+    html += '<div class="form-group"><label><input type="checkbox" id="removePwd"> ' + t.removePwd + '</label></div>';
+  }
+
+  // 用户名开关
+  html += '<div class="form-group"><div class="toggle" onclick="toggleUsernameSwitch()"><div class="toggle-switch' + (data.requireUsername ? ' on' : '') + '" id="editRequireUsername"></div><span class="toggle-label">' + t.requireUsername + '</span></div></div>';
+
+  // 禁止重复用户名开关（依赖用户名开关）
+  var dupLocked = !data.requireUsername;
+  var dupOn = data.preventDuplicateUsername && !dupLocked;
+  var dupSwitchClass = dupOn ? ' on' : '';
+  var dupToggleClass = dupLocked ? ' toggle-locked' : '';
+  var dupHint = dupLocked ? '<div class="toggle-hint show" style="margin-left:48px;color:#9aa0a6">' + t.preventDupUserLocked + '</div>' : '';
+  html += '<div class="form-group"><div class="toggle' + dupToggleClass + '" onclick="toggleDupUserSwitch()"><div class="toggle-switch' + dupSwitchClass + '" id="editDupUsername"></div><span class="toggle-label">' + t.preventDupUser + '</span></div>' + dupHint + '</div>';
+
+  // 使用类型特定的标签
+  var isVote = data.type === 'vote';
+  html += '<div class="form-group"><label>' + (isVote ? t.voteQuestions : t.questions) + '</label><div id="questionsEditor"></div>';
+  html += '<button class="btn btn-sm" onclick="addQuestion()">' + (isVote ? t.voteAddQuestion : t.addQuestion) + '</button></div>';
+
+    // 投票专用设置
+    html += '<div class="vote-settings" id="voteSettings" style="display:' + (isVote ? 'block' : 'none') + '">';
+    html += '<div class="vs-title">' + t.voteSettingsTitle + '</div>';
+    html += '<div class="form-group" style="margin-bottom:10px"><div class="toggle" onclick="toggleShowResultsBefore()"><div class="toggle-switch' + (data.showResultsBefore ? ' on' : '') + '" id="editShowResultsBefore"></div><span class="toggle-label">' + t.showResultsBefore + '</span></div></div>';
+    html += '<div class="form-group" style="margin-bottom:0"><div class="toggle" onclick="toggleShowResultsAfter()"><div class="toggle-switch' + (data.showResultsAfter !== false ? ' on' : '') + '" id="editShowResultsAfter"></div><span class="toggle-label">' + t.showResultsAfter + '</span></div></div>';
+    html += '</div>';
+
+    html += '<div class="modal-actions">';
+  html += '<button class="btn" onclick="closeModal()">' + t.cancel + '</button>';
+  html += '<button class="btn btn-primary" id="saveItemBtn">' + t.save + '</button>';
+  html += '</div>';
+
+  content.innerHTML = html;
+  $('saveItemBtn').onclick = () => saveItem(item?.id);
+  if ($('removePwd')) $('removePwd').onchange = () => {
+    $('editItemPwd').disabled = $('removePwd').checked;
+    $('editItemPwd').value = '';
+  };
+  modal.classList.add('show');
+  window._editType = data.type;
+  window._editQuestions = JSON.parse(JSON.stringify(data.questions || []));
+  window._editRequireUsername = data.requireUsername || false;
+  window._editDupUsername = !!(data.requireUsername && data.preventDuplicateUsername);
+    window._editShowResultsBefore = data.showResultsBefore || false;
+    window._editShowResultsAfter = data.showResultsAfter !== false;
+    renderQuestionsEditor();
+}
+
+function toggleUsernameSwitch() {
+  window._editRequireUsername = !window._editRequireUsername;
+  document.getElementById('editRequireUsername').classList.toggle('on', window._editRequireUsername);
+  // 如果关闭了用户名，则强制关闭并锁定禁止重名
+  if (!window._editRequireUsername) {
+    window._editDupUsername = false;
+    var dupEl = document.getElementById('editDupUsername');
+    if (dupEl) dupEl.classList.remove('on');
+    var dupToggle = dupEl ? dupEl.parentElement : null;
+    if (dupToggle) dupToggle.classList.add('toggle-locked');
+    // 更新提示
+    var dupGroup = document.getElementById('editDupUsername').closest('.form-group');
+    if (dupGroup) {
+      var hint = dupGroup.querySelector('.toggle-hint');
+      if (!hint) {
+        hint = document.createElement('div');
+        hint.className = 'toggle-hint show';
+        hint.style.cssText = 'margin-left:48px;color:#9aa0a6';
+        dupGroup.appendChild(hint);
+      }
+      hint.textContent = t.preventDupUserLocked;
+      hint.style.display = 'block';
+    }
+  } else {
+    // 开启用户名后解锁
+    var dupToggle2 = document.getElementById('editDupUsername');
+    if (dupToggle2) {
+      var parent = dupToggle2.parentElement;
+      if (parent) parent.classList.remove('toggle-locked');
+    }
+    var dupGroup2 = document.getElementById('editDupUsername').closest('.form-group');
+    if (dupGroup2) {
+      var hint2 = dupGroup2.querySelector('.toggle-hint');
+      if (hint2) hint2.style.display = 'none';
+    }
+  }
+}
+
+function toggleDupUserSwitch() {
+    if (!window._editRequireUsername) return;
+    window._editDupUsername = !window._editDupUsername;
+    document.getElementById('editDupUsername').classList.toggle('on', window._editDupUsername);
+  }
+
+  function toggleShowResultsBefore() {
+    window._editShowResultsBefore = !window._editShowResultsBefore;
+    document.getElementById('editShowResultsBefore').classList.toggle('on', window._editShowResultsBefore);
+  }
+
+  function toggleShowResultsAfter() {
+    window._editShowResultsAfter = !window._editShowResultsAfter;
+    document.getElementById('editShowResultsAfter').classList.toggle('on', window._editShowResultsAfter);
+  }
+
+function changeEditType(type) {
+    window._editType = type;
+    if (type === 'vote') {
+      for (const q of window._editQuestions) {
+        if (q.type === 'text') {
+          q.type = 'single';
+          q.options = ['', ''];
+        }
+      }
+    }
+    var vs = document.getElementById('voteSettings');
+    if (vs) vs.style.display = type === 'vote' ? 'block' : 'none';
+    // 更新问题区域标题
+    var label = document.querySelector('#questionsEditor').previousElementSibling;
+    if (label && label.tagName === 'LABEL') {
+      label.textContent = type === 'vote' ? t.voteQuestions : t.questions;
+    }
+    // 更新添加按钮文字
+    var addBtn = document.querySelector('#questionsEditor').nextElementSibling;
+    if (addBtn && addBtn.tagName === 'BUTTON') {
+      addBtn.textContent = type === 'vote' ? t.voteAddQuestion : t.addQuestion;
+    }
+    renderQuestionsEditor();
+  }
+
+  function renderQuestionsEditor() {
+    var container = document.getElementById('questionsEditor');
+    var qs = window._editQuestions || [];
+    var isVote = window._editType === 'vote';
+    if (qs.length === 0) { container.innerHTML = '<div class="empty">' + t.noItems + '</div>'; return; }
+    container.innerHTML = qs.map(function(q, qi) {
+      var html = '<div class="question-editor">';
+      html += '<div class="qe-header">';
+      html += '<span class="qe-num">#' + (qi + 1) + '</span>';
+      html += '<select onchange="changeQType(' + qi + ',this.value)" style="font-size:12px;padding:2px 6px;border:1px solid #dadce0;border-radius:4px">';
+      html += '<option value="single"' + (q.type === 'single' ? ' selected' : '') + '>' + (isVote ? t.voteSingle : t.single) + '</option>';
+      html += '<option value="multiple"' + (q.type === 'multiple' ? ' selected' : '') + '>' + (isVote ? t.voteMultiple : t.multiple) + '</option>';
+      if (!isVote) {
+        html += '<option value="text"' + (q.type === 'text' ? ' selected' : '') + '>' + t.text + '</option>';
+      }
+      html += '</select>';
+      html += '<label style="margin-left:8px;font-size:12px"><input type="checkbox" onchange="toggleQRequired(' + qi + ',this.checked)" ' + (q.required !== false ? 'checked' : '') + '> ' + (isVote ? t.voteRequired : t.required) + '</label>';
+      html += '<button class="btn-del" onclick="deleteQuestion(' + qi + ')" style="margin-left:auto" title="' + t.delete + '">✕</button>';
+      html += '</div>';
+      html += '<div class="form-group"><label>' + (isVote ? t.voteQuestionText : t.questionText) + '</label><input type="text" value="' + escHtml(q.text || '') + '" oninput="updateQText(' + qi + ',this.value)"></div>';
+      if (q.type === 'single' || q.type === 'multiple') {
+        html += '<div><label style="font-size:12px;color:#5f6368;margin-bottom:4px;display:block">' + (isVote ? t.voteOption : t.option) + '</label>';
+        html += '<div id="optionsContainer_' + qi + '">';
+        (q.options || []).forEach(function(opt, oi) {
+          html += '<div class="option-row"><input type="text" value="' + escHtml(opt) + '" oninput="updateOption(' + qi + ',' + oi + ',this.value)"><button class="btn-del" onclick="deleteOption(' + qi + ',' + oi + ')">✕</button></div>';
+        });
+        html += '</div>';
+        html += '<button class="btn btn-sm" style="margin-top:4px" onclick="addOption(' + qi + ')">' + (isVote ? t.voteAddOption : t.addOption) + '</button>';
+        if (isVote && q.type === 'multiple') {
+          html += '<div class="max-votes-row">' + t.maxVotesLabel + ' <input type="number" value="' + Number(q.maxVotes || 0) + '" min="0" oninput="updateMaxVotes(' + qi + ',this.value)" style="width:60px"> ' + t.maxVotesHint + '</div>';
+        }
+        html += '</div>';
+      }
+      html += '</div>';
+      return html;
+    }).join('');
+  }
+
+function addQuestion() { window._editQuestions.push({ id: newId('q'), type: 'single', text: '', options: window._editType === 'vote' ? ['', ''] : [''], required: true }); renderQuestionsEditor(); }
+function deleteQuestion(qi) { window._editQuestions.splice(qi, 1); renderQuestionsEditor(); }
+function changeQType(qi, type) { window._editQuestions[qi].type = type; if ((type === 'single' || type === 'multiple') && !window._editQuestions[qi].options) { window._editQuestions[qi].options = ['']; } renderQuestionsEditor(); }
+function toggleQRequired(qi, val) { window._editQuestions[qi].required = val; }
+function updateQText(qi, val) { window._editQuestions[qi].text = val; }
+function addOption(qi) { window._editQuestions[qi].options.push(''); renderQuestionsEditor(); }
+function updateOption(qi, oi, val) { window._editQuestions[qi].options[oi] = val; }
+function deleteOption(qi, oi) { window._editQuestions[qi].options.splice(oi, 1); renderQuestionsEditor(); }
+  function updateMaxVotes(qi, val) { window._editQuestions[qi].maxVotes = Number(val); }
+
+function newId(prefix) {
+  return prefix + '_' + Array.from(crypto.getRandomValues(new Uint32Array(2)), n => n.toString(36)).join('');
+}
+
+async function saveItem(id) {
+  const type = $('editType').value;
+  const title = $('editTitle').value.trim();
+  const description = $('editDesc').value.trim();
+  const ipLimit = Number($('editIpLimit').value);
+  const questions = window._editQuestions;
+  if (!title) return showToast(t.title + ' ' + t.required);
+  if (!questions.length) return showToast(t.minQuestions);
+  if (!Number.isSafeInteger(ipLimit) || ipLimit < 0) return showToast(t.invalidLimit);
+  for (const q of questions) {
+    if (!q.text.trim()) return showToast(t.invalid);
+    if (q.type === 'text') continue;
+    if (type === 'vote' && q.options.length < 2) return showToast(t.minCandidates);
+    if (!q.options.length || q.options.some(option => !option.trim())) return showToast(t.invalid);
+    if (type === 'vote' && q.type === 'multiple' && q.maxVotes !== undefined &&
+      (!Number.isSafeInteger(q.maxVotes) || q.maxVotes < 0 || q.maxVotes > q.options.length)) {
+      return showToast(t.invalidLimit);
+    }
+  }
+  const items = definitions();
+  const item = id ? items.find(i => i.id === id) : { id: newId('item') };
+  if (!item) return showToast(t.stale);
+  if (!id) items.push(item);
+  Object.assign(item, {
+    type, title, description, ipLimit, questions, requireUsername: window._editRequireUsername,
+    preventDuplicateUsername: window._editDupUsername,
+    showResultsBefore: window._editShowResultsBefore, showResultsAfter: window._editShowResultsAfter
+  });
+  const password = $('editItemPwd').value;
+  const extra = {};
+  if (password || $('removePwd')?.checked) extra.changePassword = { id: item.id, password: password || null };
+  if (await saveData({ items }, extra)) closeModal();
+}
+
+function closeModal() {
+  $('editModal').classList.remove('show');
+  $('editModalContent').replaceChildren();
+  window._editQuestions = [];
+}
+
+$('confirmPwd').onkeydown = event => { if (event.key === 'Enter') doConfirmAction(); };
+init();
+</script>
+</body>
+</html>

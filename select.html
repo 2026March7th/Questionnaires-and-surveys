@@ -17,7 +17,7 @@
     justify-content: center;
   }
   .container {
-    width: 100%; max-width: 600px;
+    width: calc(100% - 24px); max-width: 600px;
     padding: 48px 40px 36px;
     border: 1px solid #dadce0; border-radius: 8px;
     margin: 20px;
@@ -46,7 +46,7 @@
   }
   .item-icon.survey { background: #e8f0fe; color: #1a73e8; }
   .item-icon.vote { background: #fce8e6; color: #ea4335; }
-  .item-info { flex: 1; }
+  .item-info { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .item-name { font-size: 15px; font-weight: 500; color: #202124; }
   .item-desc { font-size: 13px; color: #5f6368; margin-top: 2px; }
   .item-meta { font-size: 12px; color: #9aa0a6; margin-top: 4px; }
@@ -71,7 +71,8 @@
 	.search-box input:focus{border-color:#1a73e8;box-shadow:0 0 0 2px rgba(26,115,232,.15)}
 	.search-box .search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#9aa0a6;pointer-events:none}
 	.no-results{text-align:center;padding:24px;color:#9aa0a6;font-size:14px;display:none}
-	</style>
+	@media(max-width:480px){.container{padding:28px 16px}.item-card{padding:12px}}
+</style>
 </head>
 <body>
 
@@ -101,6 +102,7 @@
   <div class="empty" id="emptyMsg" style="display:none">暂无可用问卷或投票</div>
 </div>
 
+<script src="/client.js"></script>
 <script>
 // ============ 多语言 ============
 var T = {
@@ -109,10 +111,13 @@ var T = {
 	  'en': { title: 'Choose a survey or vote to participate', subtitle: 'Please select an item to continue', empty: 'No surveys or votes available', search: 'Search by keyword or ID...', noResults: 'No matching items', survey: 'Survey', vote: 'Vote', questions: 'questions', unknown: 'Unknown', back: 'Back' }
 	};
 
-var urlParams = new URLSearchParams(window.location.search);
-var lang = urlParams.get('lang') || 'zh-CN';
-var t = T[lang] || T['zh-CN'];
-
+const t = T[lang];
+const loading = { 'zh-CN': '加载中…', 'zh-TW': '載入中…', en: 'Loading…' }[lang];
+const failed = { 'zh-CN': '加载失败，请刷新重试', 'zh-TW': '載入失敗，請重新整理', en: 'Could not load items. Please refresh.' }[lang];
+document.title = t.title;
+$('emptyMsg').textContent = loading;
+$('emptyMsg').style.display = 'block';
+$('backLink').href = 'index.html?lang=' + lang;
 document.getElementById('langSelect').value = lang;
 	document.getElementById('selTitle').textContent = t.title;
 	document.getElementById('selSubtitle').textContent = t.subtitle;
@@ -130,15 +135,11 @@ document.getElementById('langSelect').value = lang;
 	var voteIcon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ea4335" stroke-width="2"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2"/><path d="M12 12v5"/><path d="M9 15l3 3 3-3"/></svg>';
 	var arrowIcon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9aa0a6" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>';
 
-	function getData() {
-	  return fetch('/api/items').then(function(r) { return r.json(); }).catch(function() { return { items: [] }; });
-	}
-
-	var data = { items: [] };
-	var allItems = [];
+let allItems = null;
 
 	function renderItems(filter) {
-	  var items = allItems;
+	  if (!allItems) return;
+      var items = allItems;
 	  if (filter) {
 	    var q = filter.toLowerCase();
 	    items = allItems.filter(function(item) {
@@ -167,14 +168,14 @@ document.getElementById('langSelect').value = lang;
 	  document.getElementById('noResults').style.display = 'none';
 	  document.getElementById('itemList').innerHTML = items.map(function(item) {
 	    var href = item.type === 'survey'
-	      ? 'survey.html?id=' + item.id + '&lang=' + lang
-	      : 'vote.html?id=' + item.id + '&lang=' + lang;
+	      ? 'survey.html?id=' + encodeURIComponent(item.id) + '&lang=' + lang
+	      : 'vote.html?id=' + encodeURIComponent(item.id) + '&lang=' + lang;
 	    return '<a class="item-card" href="' + href + '">' +
-	      '<div class="item-icon ' + item.type + '">' + (item.type === 'survey' ? surveyIcon : voteIcon) + '</div>' +
+	      '<div class="item-icon ' + escHtml(item.type) + '">' + (item.type === 'survey' ? surveyIcon : voteIcon) + '</div>' +
 	      '<div class="item-info">' +
 	        '<div class="item-name">' + escHtml(item.title) + '</div>' +
 	        '<div class="item-desc">' + escHtml(item.description || '') + '</div>' +
-	        '<div class="item-meta">' + (typeNames[item.type] || t.unknown) + ' · ' + (item.questions ? item.questions.length : 0) + ' ' + t.questions + (item.shortId ? ' · ID: ' + item.shortId : '') + '</div>' +
+	        '<div class="item-meta">' + (typeNames[item.type] || t.unknown) + ' · ' + item.questionCount + ' ' + t.questions + (item.shortId ? ' · ID: ' + escHtml(item.shortId) : '') + '</div>' +
 	      '</div>' +
 	      '<div class="item-arrow">' + arrowIcon + '</div>' +
 	    '</a>';
@@ -186,18 +187,14 @@ document.getElementById('langSelect').value = lang;
 	  renderItems(val || null);
 	}
 
-	getData().then(function(apiData) {
-	  allItems = apiData.items || [];
-	  renderItems(null);
-	}).catch(function() {
-	  renderItems(null);
-	});
-
-function escHtml(str) {
-  var div = document.createElement('div');
-  div.textContent = str || '';
-  return div.innerHTML;
-}
+api('items').then(function(data) {
+    if (!Array.isArray(data.items)) throw new Error();
+    allItems = data.items;
+    $('emptyMsg').textContent = t.empty;
+    filterItems();
+  }).catch(function() {
+    $('emptyMsg').textContent = failed;
+  });
 </script>
 </body>
 </html>

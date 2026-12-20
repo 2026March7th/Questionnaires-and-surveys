@@ -1,206 +1,110 @@
 const express = require('express');
-const fs = require('fs');
-const path = require('path');
-const crypto = require('crypto');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { openStore } = require('./storage');
+const { createAuth } = require('./auth');
+const { registerAdmin } = require('./admin');
+const { ApiError, check, record, summary, publicItem, statistics, submit } = require('./items');
 
-const app = express();
-const PORT = process.env.PORT || 3000;
-const DATA_FILE = path.join(__dirname, 'data.json');
+const route = handler => (req, res, next) => handler(req, res).catch(next);
 
-// 内存中的会话令牌
-const sessions = new Map();
-const TOKEN_EXPIRY = 24 * 60 * 60 * 1000;
+function createApp({ dataFile = path.join(__dirname, 'data.json'), trustProxy = false } = {}) {
+  const app = express();
+  app.disable('x-powered-by');
+  app.disable('etag');
+  app.set('trust proxy', trustProxy);
+  const store = openStore(dataFile);
+  const auth = createAuth(store);
 
-app.use(express.json({ limit: '10mb' }));
-app.use(express.static(__dirname));
-
-// ============ 数据读写 ============
-function readData() {
-  try {
-    if (!fs.existsSync(DATA_FILE)) {
-      const defaultData = { adminPassword: null, freshStart: false, items: [] };
-      fs.writeFileSync(DATA_FILE, JSON.stringify(defaultData, null, 2));
-      return defaultData;
-    }
-    const raw = fs.readFileSync(DATA_FILE, 'utf-8');
-    return JSON.parse(raw);
-  } catch (e) {
-    return { adminPassword: null, freshStart: false, items: [] };
-  }
-}
-
-function writeData(data) {
-  fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2));
-}
-
-function hashPassword(pw) {
-  return crypto.createHash('sha256').update(pw + 'survey_salt_2026').digest('hex');
-}
-
-function generateToken() {
-  return crypto.randomBytes(32).toString('hex');
-}
-
-// 启动时处理 freshStart
-function handleFreshStart() {
-  const data = readData();
-  if (data.freshStart) {
-    data.items = [];
-    data.freshStart = false;
-    writeData(data);
-  }
-}
-
-// ============ 认证中间件 ============
-function requireAuth(req, res, next) {
-  const token = req.headers['x-auth-token'];
-  if (!token || !sessions.has(token)) {
-    return res.status(401).json({ error: '未授权' });
-  }
-  const session = sessions.get(token);
-  if (Date.now() - session.created > TOKEN_EXPIRY) {
-    sessions.delete(token);
-    return res.status(401).json({ error: '会话已过期' });
-  }
-  next();
-}
-
-// ============ 管理员 API ============
-
-// 登录
-app.post('/api/admin/login', (req, res) => {
-  const { password } = req.body;
-  if (!password) return res.status(400).json({ error: '密码不能为空' });
-
-  const data = readData();
-  if (!data.adminPassword) {
-    return res.status(400).json({ error: '尚未设置密码', needSetup: true });
-  }
-
-  const hash = hashPassword(password);
-  if (hash !== data.adminPassword) {
-    return res.status(401).json({ error: '密码错误' });
-  }
-
-  const token = generateToken();
-  sessions.set(token, { created: Date.now() });
-  res.json({ success: true, token });
-});
-
-// 设置密码（首次）
-app.post('/api/admin/setup', (req, res) => {
-  const { password } = req.body;
-  if (!password || password.length < 4) {
-    return res.status(400).json({ error: '密码至少4位' });
-  }
-
-  const data = readData();
-  if (data.adminPassword) {
-    return res.status(400).json({ error: '密码已设置' });
-  }
-
-  data.adminPassword = hashPassword(password);
-  writeData(data);
-
-  const token = generateToken();
-  sessions.set(token, { created: Date.now() });
-  res.json({ success: true, token });
-});
-
-// 验证密码（用于二次验证）
-app.post('/api/admin/verify', requireAuth, (req, res) => {
-  const { password } = req.body;
-  const data = readData();
-  const hash = hashPassword(password);
-  if (hash !== data.adminPassword) {
-    return res.status(401).json({ error: '密码错误' });
-  }
-  res.json({ success: true });
-});
-
-// 修改密码
-app.post('/api/admin/change-password', requireAuth, (req, res) => {
-  const { oldPassword, newPassword } = req.body;
-  const data = readData();
-  const oldHash = hashPassword(oldPassword);
-  if (oldHash !== data.adminPassword) {
-    return res.status(401).json({ error: '旧密码错误' });
-  }
-  if (!newPassword || newPassword.length < 4) {
-    return res.status(400).json({ error: '新密码至少4位' });
-  }
-  data.adminPassword = hashPassword(newPassword);
-  writeData(data);
-  res.json({ success: true });
-});
-
-// 获取全部数据
-app.get('/api/admin/data', requireAuth, (req, res) => {
-  const data = readData();
-  res.json(data);
-});
-
-// 保存全部数据
-app.post('/api/admin/save', requireAuth, (req, res) => {
-  const { data: newData } = req.body;
-  if (!newData || typeof newData !== 'object') {
-    return res.status(400).json({ error: '数据格式错误' });
-  }
-  const current = readData();
-  current.adminPassword = current.adminPassword;
-  current.freshStart = typeof newData.freshStart === 'boolean' ? newData.freshStart : current.freshStart;
-  current.items = Array.isArray(newData.items) ? newData.items : current.items;
-  writeData(current);
-  res.json({ success: true });
-});
-
-// 登出
-app.post('/api/admin/logout', (req, res) => {
-  const token = req.headers['x-auth-token'];
-  if (token) sessions.delete(token);
-  res.json({ success: true });
-});
-
-// ============ 客户端公开 API ============
-
-// 获取所有项目（仅返回公开信息，不含密码哈希）
-app.get('/api/items', (req, res) => {
-  const data = readData();
-  const items = (data.items || []).map(item => {
-    const { password, ...rest } = item;
-    return { ...rest, hasPassword: !!password };
+  app.use((req, res, next) => {
+    res.set('X-Content-Type-Options', 'nosniff');
+    res.set('Referrer-Policy', 'same-origin');
+    res.set('X-Frame-Options', 'DENY');
+    next();
   });
-  res.json({ items });
-});
 
-// 获取单个项目（含密码哈希，用于客户端验证）
-app.get('/api/item/:id', (req, res) => {
-  const data = readData();
-  const item = (data.items || []).find(i => i.id === req.params.id);
-  if (!item) return res.status(404).json({ error: '项目不存在' });
-  res.json(item);
-});
+  // 只公开前端文件，避免将数据文件、依赖和服务端源码作为静态资源提供。
+  const send = file => (req, res) => res.sendFile(path.join(__dirname, file));
+  app.get('/', send('index.html'));
+  app.get(['/admin', '/admin/index.html'], send('admin/index.html'));
+  for (const file of ['index.html', 'select.html', 'vote.html', 'survey.html', '404.html',
+    'client.js', 'participant.js', 'favicon.svg', 'robots.txt']) {
+    app.get('/' + file, send(file));
+  }
 
-// 提交结果
-app.post('/api/submit/:id', (req, res) => {
-  const { result } = req.body;
-  if (!result) return res.status(400).json({ error: '数据不能为空' });
+  app.use('/api', (req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+  }, auth.sweep, express.json({ limit: '10mb' }), (req, res, next) => {
+    if (req.method === 'POST') check(record(req.body));
+    next();
+  });
 
-  const data = readData();
-  const idx = (data.items || []).findIndex(i => i.id === req.params.id);
-  if (idx === -1) return res.status(404).json({ error: '项目不存在' });
+  auth.register(app, route);
+  registerAdmin(app, store, auth, route);
 
-  if (!data.items[idx].results) data.items[idx].results = [];
-  data.items[idx].results.push(result);
-  writeData(data);
-  res.json({ success: true });
-});
+  function find(data, id) {
+    const item = data.items.find(i => i.id === id);
+    if (!item) throw new ApiError(404, 'NOT_FOUND', '项目不存在');
+    return item;
+  }
 
-// ============ 启动 ============
-handleFreshStart();
+  app.get('/api/items', (req, res) => res.json({ items: store.read().items.map(summary) }));
 
-app.listen(PORT, () => {
-  console.log(`服务器运行在 http://localhost:${PORT}`);
-  console.log(`管理面板: http://localhost:${PORT}/admin`);
-  console.log(`客户端: http://localhost:${PORT}`);
-});
+  app.get('/api/item/:id', (req, res) => {
+    const item = find(store.read(), req.params.id);
+    if (!auth.accessible(req, item)) return res.json({ ...summary(item), locked: true });
+    res.json(publicItem(item));
+  });
+
+  app.post('/api/item/:id/unlock', route(async (req, res) => {
+    const item = find(store.read(), req.params.id);
+    if (!item.password) return res.json(publicItem(item));
+    const scope = 'item/' + item.id;
+    await auth.verify(req, req.body.password, item.password, scope);
+    const latest = find(store.read(), item.id);
+    if (latest.password !== item.password) throw new ApiError(409, 'STALE_ITEM', '项目已变更，请刷新页面');
+    res.json({ ...publicItem(latest), accessToken: auth.issue(scope, item.password) });
+  }));
+
+  app.post('/api/submit/:id', (req, res) => {
+    const data = store.read();
+    const item = find(data, req.params.id);
+    if (!auth.accessible(req, item)) throw new ApiError(403, 'LOCKED', '请先验证项目密码');
+    if (req.body.version !== undefined && req.body.version !== (item.version || 0)) {
+      throw new ApiError(409, 'STALE_ITEM', '项目已变更，请刷新页面');
+    }
+    data.ipKey ||= crypto.randomBytes(32).toString('hex');
+    const ip = req.ip.replace(/^::ffff:/, '');
+    const ipHash = crypto.createHmac('sha256', data.ipKey).update(item.id + '/' + ip).digest('hex');
+    const inserted = submit(item, req.body.result, ipHash);
+    const stats = item.type === 'vote' && item.showResultsAfter !== false ? statistics(item) : undefined;
+    if (inserted) store.write(data);
+    res.json({ success: true, stats });
+  });
+
+  app.use('/api', (req, res) => res.status(404).json({ code: 'NOT_FOUND', error: '接口不存在' }));
+  app.use((req, res) => res.status(404).sendFile(path.join(__dirname, '404.html')));
+  app.use((err, req, res, next) => {
+    if (res.headersSent) return next(err);
+    if (err instanceof ApiError) return res.status(err.status).json({ code: err.code, error: err.message });
+    if (err.status >= 400 && err.status < 500) {
+      return res.status(err.status).json({ code: 'INVALID_REQUEST', error: '请求格式错误或内容过大' });
+    }
+    console.error(JSON.stringify({ level: 'error', code: err.code || err.name, route: req.route?.path }));
+    res.status(500).json({ code: 'SERVER_ERROR', error: '服务器错误，请检查数据文件或稍后重试' });
+  });
+  return app;
+}
+
+if (require.main === module) {
+  const port = Number(process.env.PORT || 3000);
+  if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('PORT 无效');
+  const app = createApp({ trustProxy: process.env.TRUST_PROXY || false });
+  const server = app.listen(port, () => {
+    const base = 'http://localhost:' + server.address().port;
+    console.log('客户端 ' + base + '\n管理面板 ' + base + '/admin');
+  });
+}
+
+module.exports = { createApp };

@@ -1,9 +1,15 @@
 # 默认字符编码
 AddDefaultCharset UTF-8
 
+# 如在 Apache 下使用，API 仍需交给 Node 处理。只允许静态页面及其资源。
+<FilesMatch "(?i)^(?!(?:index|survey|vote|select|404)\.html$|(?:client|participant)\.js$|favicon\.svg$|robots\.txt$).+">
+  Require all denied
+</FilesMatch>
+
 # 启用重写引擎
 <IfModule mod_rewrite.c>
   RewriteEngine On
+  RewriteRule ^(?:node_modules|test|scripts|\.git)(?:/|$) - [F,L,NC]
 
   # 移除 URL 末尾的斜杠（对目录除外）
   RewriteCond %{REQUEST_FILENAME} !-d
@@ -18,10 +24,10 @@ AddDefaultCharset UTF-8
 # 浏览器缓存
 <IfModule mod_expires.c>
   ExpiresActive On
-  ExpiresByType text/html "access plus 1 hour"
+  ExpiresByType text/html "access plus 0 seconds"
   ExpiresByType text/css "access plus 1 month"
-  ExpiresByType text/javascript "access plus 1 month"
-  ExpiresByType application/javascript "access plus 1 month"
+  ExpiresByType text/javascript "access plus 0 seconds"
+  ExpiresByType application/javascript "access plus 0 seconds"
   ExpiresByType image/jpeg "access plus 1 month"
   ExpiresByType image/png "access plus 1 month"
   ExpiresByType image/x-icon "access plus 1 month"
@@ -30,7 +36,7 @@ AddDefaultCharset UTF-8
 
 # 静态资源缓存头
 <IfModule mod_headers.c>
-  <FilesMatch "\.(css|js|jpg|jpeg|png|gif|ico|svg|woff|woff2)$">
+  <FilesMatch "\.(css|jpg|jpeg|png|gif|ico|svg|woff|woff2)$">
     Header set Cache-Control "public, max-age=2592000"
   </FilesMatch>
 </IfModule>

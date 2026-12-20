@@ -115,16 +115,22 @@
   </div>
 </div>
 
+<script src="/client.js"></script>
 <script>
 var selectedLang = 'zh-CN';
 function selectLang(lang, el) {
   selectedLang = lang;
+  document.documentElement.lang = lang;
+  $('btnConfirm').textContent = { 'zh-CN': '确认', 'zh-TW': '確認', en: 'Continue' }[lang];
+  $('title').textContent = { 'zh-CN': '选择您所使用的语言以继续使用此页面', 'zh-TW': '選擇您所使用的語言以繼續使用此頁面', en: 'Select your language to continue' }[lang];
+  $('subtitle').textContent = lang === 'en' ? '请选择语言' : 'Select your language to continue';
   document.querySelectorAll('.lang-option').forEach(function(o) { o.classList.remove('selected'); });
   el.classList.add('selected');
 }
 function confirmLang() {
   window.location.href = 'select.html?lang=' + selectedLang;
 }
+selectLang(lang, document.querySelector('[data-lang="' + lang + '"]'));
 </script>
 </body>
 </html>

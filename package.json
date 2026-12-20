@@ -1,12 +1,14 @@
 {
   "name": "survey-system",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "问卷调查与投票系统",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test",
+    "test:browser": "node scripts/browser-smoke.js"
   },
   "dependencies": {
-    "express": "^4.18.2"
+    "express": "^4.22.3"
   }
 }

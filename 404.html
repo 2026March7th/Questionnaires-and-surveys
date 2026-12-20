@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>404 - 页面未找到</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
@@ -24,16 +24,16 @@ html,body{min-height:100vh;width:100%;font-family:'Google Sans','Roboto',Arial,'
   <div class="code">404</div>
   <h1 class="title">页面未找到</h1>
   <p class="desc">您访问的页面不存在或已被移除<br>请检查网址是否正确，或返回主页</p>
-  <a class="btn btn-home" href="index.html">返回主页</a>
-  <button class="btn btn-retry" id="retryBtn" onclick="location.href='index.html'">重试 (3)</button>
+  <a class="btn btn-home" href="/">返回主页</a>
+  <button class="btn btn-retry" id="retryBtn" onclick="location.reload()">重试 · 自动返回 (3)</button>
 </div>
 <script>
 var count=3;
 var btn=document.getElementById('retryBtn');
 var timer=setInterval(function(){
   count--;
-  if(count<=0){clearInterval(timer);btn.textContent='正在跳转...';location.href='index.html';}
-  else{btn.textContent='重试 ('+count+')';}
+  if(count<=0){clearInterval(timer);btn.textContent='正在跳转...';location.replace('/');}
+  else{btn.textContent='重试 · 自动返回 ('+count+')';}
 },1000);
 </script>
 </body>

@@ -14,16 +14,19 @@ let item, accessToken, busy = false, currentQ = 0;
 
 const messages = {
   'zh-CN': {
+    optional: '选填', unselect: '再次点击可取消选择', missing: '请完成第 {0} 题',
     loading: '加载中…', network: '请求失败，请重试', input: '请输入', votes: '票',
     duplicate: '该用户名已经提交过', limit: '最多可选 {0} 项', invalid: '请检查答案',
     stale: '项目已更新或授权已过期，请刷新页面', rate: '尝试次数过多，请稍后再试'
   },
   'zh-TW': {
+    optional: '選填', unselect: '再次點選可取消選擇', missing: '請完成第 {0} 題',
     loading: '載入中…', network: '請求失敗，請重試', input: '請輸入', votes: '票',
     duplicate: '該用戶名已經提交過', limit: '最多可選 {0} 項', invalid: '請檢查答案',
     stale: '項目已更新或授權已過期，請重新整理', rate: '嘗試次數過多，請稍後再試'
   },
   en: {
+    optional: 'Optional', unselect: 'Select again to clear', missing: 'Please answer question {0}.',
     loading: 'Loading…', network: 'Request failed. Please try again.', input: 'Your answer', votes: 'votes',
     duplicate: 'This username has already submitted a response.', limit: 'Select up to {0}', invalid: 'Check your answers.',
     stale: 'The form changed or access expired. Please refresh.', rate: 'Too many attempts. Please try again later.'
@@ -31,6 +34,7 @@ const messages = {
 }[lang];
 
 function errorText(error) {
+  if (['CLOSED', 'SCHEDULED', 'ENDED', 'FULL'].includes(error.code)) return collectionLabels[lang][error.code.toLowerCase()];
   return ({
     WRONG_PASSWORD: t.pwdError, LOCKED: messages.stale, STALE_ITEM: messages.stale,
     NOT_FOUND: t.notFound, IP_LIMIT: t.errorLimit, DUPLICATE_USERNAME: messages.duplicate,
@@ -124,11 +128,24 @@ async function checkPwd() {
 }
 
 function show(data) {
+  if (data.state && data.state !== 'open') {
+    notice(stateLabel(data));
+    const back = $('modal').querySelector('button');
+    back.textContent = collectionLabels[lang].backToList;
+    back.onclick = () => { location.href = '/select.html?lang=' + lang; };
+    return;
+  }
   if (data.type !== kind || !data.questions?.length) return notice(t.notFound);
   item = data;
   $('pwdGate').style.display = 'none';
   document.title = $(kind + 'Title').textContent = item.title;
   $(kind + 'Desc').textContent = item.description || '';
+  if (item.endsAt) {
+    const deadline = document.createElement('div');
+    deadline.textContent = stateLabel(item);
+    deadline.style.marginTop = '8px';
+    $(kind + 'Desc').append(deadline);
+  }
   if (item.requireUsername) {
     $('usernameField').style.display = 'block';
     $('usernameInput').placeholder = t.usernamePlaceholder;
@@ -164,10 +181,21 @@ function renderQuestion(q, index) {
     '<div class="vote-item-header"><div class="vote-item-num">' + (index + 1) +
       '</div><div class="vote-item-text">' + title + '</div></div>' :
     '<div class="question-num">' + $('pageIndicator').textContent + '</div><div class="question-text">' + title + '</div>';
-  const input = document.createElement('input');
-  input.type = 'text';
+  const hints = [];
+  if (q.required === false) hints.push(messages.optional);
+  if (q.type === 'single' && q.required === false) hints.push(messages.unselect);
+  if (q.type === 'multiple' && q.maxVotes > 0) hints.push(messages.limit.replace('{0}', q.maxVotes));
+  if (hints.length) {
+    const hint = document.createElement('div');
+    hint.className = 'question-hint';
+    hint.textContent = hints.join(' · ');
+    box.append(hint);
+  }
+  const input = document.createElement(q.type === 'text' ? 'textarea' : 'input');
+  input.setAttribute('aria-label', q.text);
   input.maxLength = 100000;
   if (q.type === 'text') {
+    input.rows = 3;
     input.id = 'textInput_' + q.id;
     input.className = 'text-input';
     input.value = answers[q.id] || '';
@@ -213,6 +241,8 @@ function renderQuestion(q, index) {
         else if (isVote && q.maxVotes > 0 && list.length >= q.maxVotes) {
           return displayError(messages.limit.replace('{0}', q.maxVotes));
         } else list.push(i);
+      } else if (q.required === false && selected(i)) {
+        delete answers[q.id];
       } else {
         answers[q.id] = i;
       }
@@ -258,9 +288,14 @@ function prevQuestion() {
 }
 
 function submitVote() {
-  if (item.questions.some(q => q.required !== false && !answered(q)) || !item.questions.some(answered)) {
-    return displayError(t.errorRequired);
+  const missing = item.questions.findIndex(q => q.required !== false && !answered(q));
+  if (missing !== -1) {
+    const first = area.children[missing].querySelector('button');
+    first.focus();
+    first.scrollIntoView({ block: 'center' });
+    return displayError(messages.missing.replace('{0}', missing + 1));
   }
+  if (!item.questions.some(answered)) return displayError(t.errorRequired);
   return submitAnswers();
 }
 

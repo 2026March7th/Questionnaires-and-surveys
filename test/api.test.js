@@ -267,3 +267,103 @@ test('无效项目不会污染存储，数据损坏后拒绝重置', async t => 
   await request('admin/setup', { password: 'newpass' }, {}, 500);
   assert.equal(fs.readFileSync(dataFile, 'utf8'), '{bad');
 });
+
+test('清空开始新一轮收集，清空前打开的表单不能把旧答案写回', async t => {
+  const { request, save, admin, verify } = await fixture(t);
+  const data = await save({ items: [survey, vote] });
+  const version = data.items[0].version;
+  const payload = { version, result: { answers, requestId: 'b'.repeat(32) } };
+  await request('submit/survey', payload);
+  const snap = await admin('data');
+  const cleared = await save({ revision: snap.revision, resultCount: 1 },
+    { operation: 'clear', clearId: 'survey', verification: await verify() });
+  assert.equal(cleared.items[1].version, data.items[1].version);
+  assert.equal((await request('submit/survey', payload, {}, 409)).code, 'STALE_ITEM');
+  assert.equal((await admin('data')).resultCount, 0);
+});
+
+test('草稿不公开，未开始、截止和关闭状态由服务端判定，开放后才可作答', async t => {
+  const { request, save } = await fixture(t);
+  let data = await save({ items: [{ ...survey, status: 'draft' }] });
+  assert.deepEqual((await request('items')).items, []);
+  for (const route of ['item/survey', 'item/survey/unlock', 'submit/survey']) {
+    await request(route, route === 'item/survey' ? undefined : { result: { answers } }, {}, 404);
+  }
+  const future = new Date(Date.now() + 3600000).toISOString();
+  const past = new Date(Date.now() - 3600000).toISOString();
+  for (const [settings, state] of [
+    [{ status: 'closed' }, 'closed'], [{ status: 'open', startsAt: future }, 'scheduled'],
+    [{ status: 'open', endsAt: past }, 'ended']
+  ]) {
+    data = await save({ ...data, items: [{ ...survey, ...settings }] });
+    const detail = await request('item/survey');
+    assert.equal(detail.state, state);
+    assert.equal(detail.questions, undefined);
+    assert.equal((await request('items')).items[0].state, state);
+    assert.equal((await request('submit/survey', { result: { answers } }, {}, 409)).code, state.toUpperCase());
+  }
+  for (const invalid of [{ status: 'bad' }, { startsAt: future, endsAt: past }, { startsAt: '2025-12-30' },
+    { endsAt: 'wrong' }, { responseLimit: 1.5 }]) {
+    await save({ ...data, items: [{ ...survey, ...invalid }] }, {}, 400);
+  }
+  await save({ ...data, items: [{ ...survey, startsAt: past, endsAt: future }] });
+  assert.equal((await request('item/survey')).state, 'open');
+  await request('submit/survey', { result: { answers } });
+});
+
+test('收集上限在并发提交时仍精确，最后一票重试不重复计票', async t => {
+  const { base, request, save, admin } = await fixture(t);
+  await save({ items: [{ ...vote, responseLimit: 1 }] });
+  const sends = [1, 2, 3].map(n => ({ result: { requestId: String(n).repeat(32), answers: { q: [0] } } }));
+  const statuses = await Promise.all(sends.map(body => fetch(base + '/api/submit/vote', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+  }).then(r => r.status)));
+  const winner = statuses.indexOf(200);
+  assert.deepEqual(statuses.sort(), [200, 409, 409]);
+  assert.equal((await request('item/vote')).state, 'full');
+  const retry = await request('submit/vote', sends[winner]);
+  assert.equal(retry.stats.total, 1);
+  assert.equal((await admin('data')).resultCount, 1);
+});
+
+test('清空只核对目标收集数，另一项目新答卷不应阻塞，目标有新增则拒绝', async t => {
+  const { save, request, verify, admin } = await fixture(t);
+  await save({ items: [survey, vote] });
+  await request('submit/survey', { result: { answers } });
+  const before = await admin('data');
+  await request('submit/vote', { result: { answers: { q: [0] } } });
+  const cleared = await save({ revision: before.revision, resultCount: 1, expectedCounts: { survey: 1 } },
+    { operation: 'clear', clearId: 'survey', verification: await verify() });
+  assert.deepEqual(cleared.items.map(i => i.results.length), [0,1]);
+  await request('submit/survey', { result: { answers } });
+  await save({ revision: cleared.revision, resultCount: 1, expectedCounts: { survey: 0 } },
+    { operation: 'clear', clearId: 'survey', verification: await verify() }, 409);
+  assert.deepEqual((await admin('data')).items.map(i => i.results.length), [1,1]);
+});
+
+test('有答卷时禁止替换题干含义，仍可调整项目说明', async t => {
+  const { save, request, admin } = await fixture(t);
+  await save({ items: [survey] });
+  await request('submit/survey', { result: { answers } });
+  const before = await admin('data');
+  const changed = structuredClone(before);
+  changed.items[0].questions[1].text = '另一道题';
+  await save(changed, {}, 409);
+  before.items[0].description = '补充说明';
+  const after = await save(before);
+  assert.equal(after.items[0].description, '补充说明');
+  assert.equal(after.items[0].questions[1].text, '填空');
+  assert.equal(after.items[0].results[0].answers.q2, answers.q2);
+});
+
+test('导入预检复用写入校验，返回替换范围，不保存且不回传答案', async t => {
+  const { save, request, admin } = await fixture(t);
+  await save({ items: [survey] });
+  await request('submit/survey', { result: { answers } });
+  const before = await admin('data');
+  const preview = await admin('preview-import', { items: [...before.items,vote] });
+  assert.deepEqual(preview, { items: 2, results: 1, currentItems: 1, currentResults: 1, revision: before.revision });
+  before.items[0].results[0].answers.q1 = 42;
+  await admin('preview-import', { items: before.items }, 400);
+  assert.equal((await admin('data')).items[0].results[0].answers.q1, 0);
+});

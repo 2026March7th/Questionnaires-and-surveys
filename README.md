@@ -1,8 +1,8 @@
 # 问卷调查与投票系统
 
-基于 Express 和原生 HTML、CSS、JavaScript 的轻量问卷与投票系统，项目和答卷保存在服务器的 `data.json` 中。
+支持问卷、投票、限时收集和答卷分析。可使用 Node.js 与本地 `data.json`，也可使用 Cloudflare Workers 与 SQLite Durable Object。两种运行环境使用同一套校验和页面，各自独立保存数据。
 
-[下载 main 分支完整源码](https://github.com/2026March7th/Questionnaires-and-surveys/archive/refs/heads/main.zip)。历史 Release 的附件不会随 main 更新。
+[在线入口](https://wjw.march7th.work/) · [下载最新正式版](https://github.com/2026March7th/Questionnaires-and-surveys/releases/latest) · [Worker 部署说明](worker/README.md)
 
 ## 快速开始
 
@@ -26,9 +26,11 @@ npm start
 - **项目**支持访问密码、用户名必填、同一用户名禁止重复提交和 IP 限额。用户名比较忽略首尾空白和大小写。项目的 8 位短 ID 可用于搜索。
 - **管理后台**支持创建、编辑、删除、查看答卷、清空、改密、导出和导入。可切换简体中文、繁體中文和 English。查看结果时会读取最新数据，也可点击“刷新”。
 - **数据保护**。普通编辑保留最新答卷，已有答卷时不能删除原题、切换原题型或改写已有选项。导入、删除、清空、更改全新启动设置都需验证管理员密码并确认。全新启动仅在下次启动时执行一次，保留管理员密码。
-- **备份**。导出内容包含项目配置、项目密码哈希和答卷，请妥善保管。导入会替换全部项目和答卷，保留当前管理员密码及启动设置。完整迁移时请停服并单独备份 `data.json`，以一并保留管理员凭据和 IP 计数密钥。
+- **收集管理**支持草稿、收集中、暂停、起止时间和总份数上限。起止时间按浏览器当地时间填写，开始时刻可提交，达到截止时刻或上限后停止接收。草稿只在后台显示。复制为草稿时保留题目、密码和限额，重新分配 ID，清除日期和答卷。
+- **答卷分析**支持按编号、用户名或答案筛选，统计和 CSV 导出覆盖筛选后的所有页。逐题百分比按该题实际作答人数计算，多选合计可能超过 100%。清空始终作用于整个项目，操作前请下载备份。
+- **备份与恢复**支持下载或粘贴 JSON 文件内容，导入前展示替换范围，验证密码并再次确认。备份包含项目密码摘要和答卷，请妥善保管。导入会替换全部项目和答卷，保留管理员密码及启动设置。完整迁移 Node 实例时请停服并单独备份 `data.json`，以保留管理员凭据和 IP 计数密钥。换实例只导入项目时，原 IP 限额不能跨密钥累计。
 
-## 从 2.0.0 升级
+## 从 2.0.x 升级
 
 停服并在站点目录外备份 `data.json`。检查旧库的 `freshStart` 是否已启用，启用时下次启动会清空项目。将新版代码和页面一起更新，保留原数据文件，运行 `npm ci` 和 `npm start`。如使用反向代理缓存，请刷新旧 HTML 和 JavaScript。
 
@@ -36,10 +38,12 @@ npm start
 
 ## API
 
-请求体使用 JSON，失败时返回非 2xx 状态和 `error`，通常还包含 `code`。管理会话和项目授权有效期为 24 小时，服务重启时失效。
+请求体使用 JSON，失败时返回非 2xx 状态和 `error`，通常还包含 `code`。管理会话和项目授权有效期为 24 小时。Node 服务重启时失效，Worker 实例回收后仍按原截止时间生效。
 
 | 方法 | 路径 | 用途 |
 |---|---|---|
+| GET | `/api/version` | 查询版本号与运行环境 |
+| POST | `/api/admin/preview-import` | 预检 `{ items }`，返回新旧项目数、答卷数与当前版本，不写入 |
 | GET | `/api/admin/status` | 查询是否首次初始化 |
 | POST | `/api/admin/setup`、`/api/admin/login` | 提交 `password`，成功返回 `token` |
 | GET | `/api/admin/data` | 读取管理快照，含 `items`、`freshStart`、`revision`、`resultCount` |

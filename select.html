@@ -32,6 +32,11 @@
     font-size: 14px; color: #5f6368; text-align: center; margin-bottom: 32px;
   }
   .item-list { display: flex; flex-direction: column; gap: 12px; }
+  .state { font-size:12px; color:#18734c; margin-top:5px; line-height:1.5; }
+  .state.waiting { color:#865918; }
+  .filters { display:flex; gap:6px; margin:0 0 16px; flex-wrap:wrap; }
+  .filters button { border:1px solid #dadce0; border-radius:16px; padding:6px 13px; background:white; cursor:pointer; color:#414650; }
+  .filters button[aria-pressed=true] { border-color:#c5dafa; background:#e8f0fe; color:#1659b0; }
   .item-card {
     display: flex; align-items: center; padding: 16px 20px;
     border: 1px solid #dadce0; border-radius: 8px; cursor: pointer;
@@ -97,6 +102,7 @@
     <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
     <input type="text" id="searchInput" placeholder="搜索关键词或ID..." oninput="filterItems()">
   </div>
+  <div class="filters" id="filters"></div>
   <div class="item-list" id="itemList"></div>
   <div class="no-results" id="noResults">未找到匹配的项目</div>
   <div class="empty" id="emptyMsg" style="display:none">暂无可用问卷或投票</div>
@@ -136,13 +142,27 @@ document.getElementById('langSelect').value = lang;
 	var arrowIcon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9aa0a6" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>';
 
 let allItems = null;
+const labels = collectionLabels[lang];
+let selectedType = 'all';
+for (const key of ['all', 'open', 'survey', 'vote']) {
+  const button = document.createElement('button');
+  button.textContent = labels[key] || t[key];
+  button.dataset.filter = key;
+  button.setAttribute('aria-pressed', String(selectedType === key));
+  button.onclick = () => {
+    selectedType = key;
+    for (const el of $('filters').children) el.setAttribute('aria-pressed', String(el === button));
+    filterItems();
+  };
+  $('filters').append(button);
+}
 
 	function renderItems(filter) {
 	  if (!allItems) return;
-      var items = allItems;
+      var items = allItems.filter(i => selectedType === 'all' || i.type === selectedType || i.state === selectedType);
 	  if (filter) {
 	    var q = filter.toLowerCase();
-	    items = allItems.filter(function(item) {
+	    items = items.filter(function(item) {
 	      if (item.shortId && item.shortId.toLowerCase().indexOf(q) >= 0) return true;
 	      if (item.title && item.title.toLowerCase().indexOf(q) >= 0) return true;
 	      if (item.description && item.description.toLowerCase().indexOf(q) >= 0) return true;
@@ -157,7 +177,7 @@ let allItems = null;
 	    return;
 	  }
 
-	  if (filter && items.length === 0) {
+	  if (items.length === 0) {
 	    document.getElementById('emptyMsg').style.display = 'none';
 	    document.getElementById('itemList').innerHTML = '';
 	    document.getElementById('noResults').style.display = 'block';
@@ -167,14 +187,13 @@ let allItems = null;
 	  document.getElementById('emptyMsg').style.display = 'none';
 	  document.getElementById('noResults').style.display = 'none';
 	  document.getElementById('itemList').innerHTML = items.map(function(item) {
-	    var href = item.type === 'survey'
-	      ? 'survey.html?id=' + encodeURIComponent(item.id) + '&lang=' + lang
-	      : 'vote.html?id=' + encodeURIComponent(item.id) + '&lang=' + lang;
+	    var href = escHtml(participationLink(item, lang));
 	    return '<a class="item-card" href="' + href + '">' +
 	      '<div class="item-icon ' + escHtml(item.type) + '">' + (item.type === 'survey' ? surveyIcon : voteIcon) + '</div>' +
 	      '<div class="item-info">' +
 	        '<div class="item-name">' + escHtml(item.title) + '</div>' +
 	        '<div class="item-desc">' + escHtml(item.description || '') + '</div>' +
+	        '<div class="state' + (item.state === 'open' ? '' : ' waiting') + '">' + escHtml(stateLabel(item)) + (item.hasPassword ? ' · ' + labels.locked : '') + '</div>' +
 	        '<div class="item-meta">' + (typeNames[item.type] || t.unknown) + ' · ' + item.questionCount + ' ' + t.questions + (item.shortId ? ' · ID: ' + escHtml(item.shortId) : '') + '</div>' +
 	      '</div>' +
 	      '<div class="item-arrow">' + arrowIcon + '</div>' +

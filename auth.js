@@ -26,64 +26,74 @@ async function matches(password, hash) {
 }
 
 function createAuth(store) {
-  const sessions = new Map();
-  const failures = new Map();
+  const sessions = store.sessions || new Map();
+  const failures = store.failures || new Map();
+  const adminHash = () => store.read().adminPassword;
+  const digest = key => crypto.createHash('sha256').update(key).digest('hex');
 
   function issue(scope, password) {
     const key = token();
-    sessions.set(key, { scope, password, expires: Date.now() + day });
+    sessions.set(digest(key), { scope, password, expires: Date.now() + day });
     return key;
   }
 
   function get(key, scope) {
-    const session = sessions.get(key);
+    if (!key) return;
+    const session = sessions.get(digest(key));
     if (session && session.scope === scope && session.expires > Date.now()) return session;
   }
 
-  function admin(req, res, next) {
-    const session = get(req.get('X-Auth-Token'), 'admin');
-    if (!session || session.password !== store.read().adminPassword) {
+  function admin(req) {
+    const session = get(req.adminToken, 'admin');
+    if (!session || session.password !== adminHash()) {
       throw new ApiError(401, 'UNAUTHORIZED', '请重新登录');
     }
-    req.session = session;
-    next();
+    return session;
   }
 
   function accessible(req, item) {
-    return !item.password || get(req.get('X-Item-Token'), 'item/' + item.id)?.password === item.password;
+    return !item.password || get(req.itemToken, 'item/' + item.id)?.password === item.password;
   }
 
   async function verify(req, password, hash, scope = 'admin') {
-    const key = req.ip + '/' + scope;
+    const key = digest(req.ip + '/' + scope);
     let limit = failures.get(key);
-    if (!limit || limit.expires <= Date.now()) {
-      limit = { count: 0, expires: Date.now() + 60000 };
-      failures.set(key, limit);
-    }
+    if (!limit || limit.expires <= Date.now()) limit = { count: 0, expires: Date.now() + 60000 };
     if (limit.count >= 10) throw new ApiError(429, 'RATE_LIMIT', '尝试次数过多，请稍后再试');
     limit.count++;
+    failures.set(key, limit);
     if (!await matches(password, hash)) {
       throw new ApiError(401, 'WRONG_PASSWORD', '密码错误');
     }
     failures.delete(key);
   }
 
-  function register(app, route) {
-    app.get('/api/admin/status', (req, res) => res.json({ needSetup: !store.read().adminPassword }));
+  function consumeConfirmation(req) {
+    const session = admin(req);
+    if (!session.confirmation || session.confirmation.expires <= Date.now() ||
+      req.body.verification !== session.confirmation.key) {
+      throw new ApiError(403, 'VERIFY_REQUIRED', '请先验证管理员密码');
+    }
+    delete session.confirmation;
+    sessions.set(digest(req.adminToken), session);
+  }
 
-    app.post('/api/admin/setup', route(async (req, res) => {
-      if (store.read().adminPassword) throw new ApiError(409, 'ALREADY_SETUP', '密码已设置');
+  const endpoints = {
+    'GET admin/status': () => ({ needSetup: !adminHash() }),
+
+    'POST admin/setup': async req => {
+      if (adminHash()) throw new ApiError(409, 'ALREADY_SETUP', '密码已设置');
       const hash = await hashPassword(req.body.password, 4);
       const data = store.read();
       if (data.adminPassword) throw new ApiError(409, 'ALREADY_SETUP', '密码已设置');
       data.adminPassword = hash;
       store.write(data);
-      res.json({ success: true, token: issue('admin', hash) });
-    }));
+      return { success: true, token: issue('admin', hash) };
+    },
 
-    app.post('/api/admin/login', route(async (req, res) => {
-      const hash = store.read().adminPassword;
-      if (!hash) return res.status(400).json({ error: '尚未设置密码', needSetup: true });
+    'POST admin/login': async req => {
+      const hash = adminHash();
+      if (!hash) throw new ApiError(400, 'NEED_SETUP', '尚未设置密码');
       await verify(req, req.body.password, hash);
       const upgraded = hash.startsWith('scrypt:') ? hash : await hashPassword(req.body.password);
       const data = store.read();
@@ -92,48 +102,50 @@ function createAuth(store) {
         data.adminPassword = upgraded;
         store.write(data);
       }
-      res.json({ success: true, token: issue('admin', upgraded) });
-    }));
+      return { success: true, token: issue('admin', upgraded) };
+    },
 
-    app.post('/api/admin/verify', admin, route(async (req, res) => {
-      await verify(req, req.body.password, req.session.password);
-      req.session.confirmation = { key: token(), expires: Date.now() + 5 * 60000 };
-      res.json({ success: true, verification: req.session.confirmation.key });
-    }));
+    'POST admin/verify': async req => {
+      await verify(req, req.body.password, admin(req).password);
+      const session = admin(req);
+      session.confirmation = { key: token(), expires: Date.now() + 5 * 60000 };
+      sessions.set(digest(req.adminToken), session);
+      return { success: true, verification: session.confirmation.key };
+    },
 
-    app.post('/api/admin/change-password', admin, route(async (req, res) => {
-      await verify(req, req.body.oldPassword, req.session.password);
+    'POST admin/change-password': async req => {
+      const session = admin(req);
+      await verify(req, req.body.oldPassword, session.password);
       const hash = await hashPassword(req.body.newPassword, 4);
+      check(admin(req).password === session.password);
       const data = store.read();
-      check(get(req.get('X-Auth-Token'), 'admin') === req.session && data.adminPassword === req.session.password);
       data.adminPassword = hash;
       store.write(data);
-      for (const [key, session] of sessions) {
-        if (session.scope === 'admin') sessions.delete(key);
+      for (const [key, active] of sessions) {
+        if (active.scope === 'admin') sessions.delete(key);
       }
-      res.json({ success: true, token: issue('admin', hash) });
-    }));
+      return { success: true, token: issue('admin', hash) };
+    },
 
-    app.post('/api/admin/logout', (req, res) => {
-      sessions.delete(req.get('X-Auth-Token'));
-      res.json({ success: true });
-    });
-  }
+    'POST admin/logout': req => {
+      if (req.adminToken) sessions.delete(digest(req.adminToken));
+      return { success: true };
+    }
+  };
 
-  // 惰性清理，避免测试或进程退出时仍持有定时器。
   let nextSweep = 0;
-  function sweep(req, res, next) {
+  function sweep() {
     const now = Date.now();
     if (now >= nextSweep) {
       for (const map of [sessions, failures]) {
-        for (const [key, value] of map) if (value.expires <= now) map.delete(key);
+        if (map.removeExpired) map.removeExpired(now);
+        else for (const [key, value] of map) if (value.expires <= now) map.delete(key);
       }
       nextSweep = now + 60000;
     }
-    next();
   }
 
-  return { admin, accessible, issue, verify, register, sweep };
+  return { admin, accessible, issue, verify, consumeConfirmation, endpoints, sweep };
 }
 
 module.exports = { createAuth, hashPassword };

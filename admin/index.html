@@ -109,8 +109,34 @@ body{font-family:'Google Sans','Roboto',Arial,'Microsoft YaHei',sans-serif;backg
 .a-label{white-space:normal}
 .item-card,.result-card{overflow-wrap:anywhere}
 .id-badge{cursor:pointer}
+.intake{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;border:1px solid #dce4ef;border-radius:8px;padding:14px 12px 0;margin:10px 0 14px}
+.intake small{grid-column:1/-1;display:block;margin:0 0 12px;color:#5f6368}
+.intake input{min-width:0}
+.item-state{font-size:12px;line-height:1.5;margin-top:6px;color:#256044}
+.item-state.muted{color:#865918}
+.item-card .item-actions{max-width:46%;justify-content:flex-end}
+@media(max-width:640px){.intake{grid-template-columns:1fr}.item-card .item-actions{max-width:100%;justify-content:flex-start}}
 .login-page{padding:0 16px}
 @media(max-width:560px){.content,.header{padding:12px}.section,.modal{padding:14px}.item-card .item-info{flex-basis:100%}.header{position:static}}
+.backup-menu{position:relative}
+.backup-menu>div{position:absolute;right:0;top:calc(100% + 6px);width:min(224px,85vw);background:white;padding:6px;border:1px solid #dadce0;border-radius:8px;box-shadow:0 6px 18px #2336531c}
+.backup-menu button{display:block;width:100%;text-align:left;border:0;color:#202124}
+.backup-menu p{font-size:12px;line-height:1.6;color:#665125;padding:8px}
+.report-bar,.report-foot,#pager{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:#5f6368}
+.report-bar input{flex:1 1 200px;min-width:0}
+.report-foot{justify-content:space-between;margin-top:14px}
+#summary{border:1px solid #d6e3f5;background:#fafcff;border-radius:8px;padding:12px 16px;font-size:14px;margin-bottom:12px;overflow-wrap:anywhere}
+#summary summary{cursor:pointer;color:#195ab5;font-weight:500}
+#summary section{border-top:1px solid #e3eaf3;margin-top:12px;padding-top:12px}
+#summary h4{font-size:14px;font-weight:500;margin-bottom:4px}
+#summary small{display:block;color:#5f6368;font-size:12px;line-height:1.6}
+.report-row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr) minmax(85px,auto);align-items:center;gap:10px;margin:8px 0;font-size:13px}
+.report-row span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.report-row progress{width:100%;height:14px;accent-color:#206bce}
+#answerCards{scroll-margin-top:100px}
+.answer-row span:last-child{white-space:pre-wrap;min-width:0}
+.btn:disabled{cursor:default;opacity:.55}
+@media(max-width:640px){.backup-menu>div{right:auto;left:-65px}.header-actions{gap:6px}.report-bar input{flex-basis:100%}.item-actions .btn{min-height:33px}}
 </style>
 </head>
 <body>
@@ -135,8 +161,17 @@ body{font-family:'Google Sans','Roboto',Arial,'Microsoft YaHei',sans-serif;backg
         <option value="zh-TW">繁體中文</option>
         <option value="en">English</option>
       </select>
-      <button class="btn btn-sm" data-i18n="exportBtn" onclick="exportData()">导出</button>
-      <button class="btn btn-sm" data-i18n="importBtn" onclick="importData()">导入</button>
+      <details id="backupMenu" class="backup-menu">
+        <summary class="btn btn-sm" data-i18n="backup">备份与恢复</summary>
+        <div>
+          <button class="btn" data-i18n="backupDownload" onclick="exportData(true)">下载 JSON 备份</button>
+          <button class="btn" data-i18n="backupFile" onclick="$('backupInput').click()">选择备份文件</button>
+          <button class="btn" data-i18n="exportBtn" onclick="exportData()">复制备份内容</button>
+          <button class="btn" data-i18n="importBtn" onclick="importData()">粘贴备份内容</button>
+          <p data-i18n="backupNote"></p>
+        </div>
+      </details>
+      <input type="file" id="backupInput" accept=".json,application/json" hidden>
       <button class="btn btn-sm" data-i18n="changePwd" onclick="showChangePwd()">修改密码</button>
       <button class="btn btn-sm btn-danger" data-i18n="logout" onclick="logout()">登出</button>
     </div>
@@ -218,6 +253,8 @@ body{font-family:'Google Sans','Roboto',Arial,'Microsoft YaHei',sans-serif;backg
 <div class="toast" role="status" id="toast"></div>
 
 <script src="/client.js"></script>
+<script src="/collection.js"></script>
+<script src="/report.js"></script>
 <script>
 'use strict';
 var T = {
@@ -271,14 +308,33 @@ var T = {
     results: '查看结果',
     refresh: '刷新',
     freshHint: '更改会在下次启动时生效',
-    exportBtn: '导出',
-    importBtn: '导入',
+    backup: '备份与恢复',
+    backupDownload: '下载 JSON 备份',
+    backupFile: '选择备份文件',
+    exportBtn: '复制备份内容',
+    importBtn: '粘贴备份内容',
+    backupNote: '备份包含答卷和项目密码摘要，请妥善保管。',
+    preview: '备份中有 {items} 个项目、{results} 份答卷，将替换当前 {currentItems} 个项目、{currentResults} 份答卷。',
+    tooLarge: '内容过大，请检查文件大小和项目设置。',
+    findAnswer: '按编号、用户名或答案搜索',
+    csv: '导出 CSV',
+    summary: '逐题统计',
+    answered: '已答',
+    skipped: '跳过',
+    multiHint: '多选比例按本题作答人数计算，合计可能超过 100%。',
+    previous: '上一页',
+    next: '下一页',
+    submitted: '提交时间 (UTC)',
+    csvUser: '用户名',
+    clearProject: '清空整个项目的答卷',
+    viewRows: '查看答卷',
+    previewOK: '导入预检通过',
     paste: '粘贴备份 JSON，导入会替换所有项目和答卷',
     removePwd: '移除访问密码',
     invalidLimit: '请填写有效的次数和票数',
     duplicate: '选项不能重复',
     stale: '数据已更新，请刷新后重试',
-    hasResults: '已有答卷，无法删除题目、更换题型或更改已有选项。可新建项目。',
+    hasResults: '已有答卷，不能改写原题、题型或已有选项。请复制为草稿再修改。',
     unavailable: '请求失败，请重试',
     expired: '请重新登录',
     limited: '尝试次数过多，请稍后重试',
@@ -336,14 +392,33 @@ var T = {
     results: '查看結果',
     refresh: '重新整理',
     freshHint: '變更將於下次啟動生效',
-    exportBtn: '匯出',
-    importBtn: '匯入',
+    backup: '備份與還原',
+    backupDownload: '下載 JSON 備份',
+    backupFile: '選擇備份檔案',
+    exportBtn: '複製備份內容',
+    importBtn: '貼上備份內容',
+    backupNote: '備份包含答卷和項目密碼摘要，請妥善保管。',
+    preview: '備份中有 {items} 個項目、{results} 份答卷，將替換目前 {currentItems} 個項目、{currentResults} 份答卷。',
+    tooLarge: '內容過大，請檢查檔案大小和項目設定。',
+    findAnswer: '依編號、使用者名稱或答案搜尋',
+    csv: '匯出 CSV',
+    summary: '逐題統計',
+    answered: '已答',
+    skipped: '略過',
+    multiHint: '複選比例按本題作答人數計算，合計可能超過 100%。',
+    previous: '上一頁',
+    next: '下一頁',
+    submitted: '提交時間 (UTC)',
+    csvUser: '使用者名稱',
+    clearProject: '清空整個項目的答卷',
+    viewRows: '查看答卷',
+    previewOK: '匯入預檢通過',
     paste: '貼上備份 JSON，匯入會取代所有項目和答卷',
     removePwd: '移除訪問密碼',
     invalidLimit: '請填寫有效的次數和票數',
     duplicate: '選項不能重複',
     stale: '資料已更新，請重新整理後重試',
-    hasResults: '已有答卷，無法刪除題目、更換題型或變更已有選項。可新增項目。',
+    hasResults: '已有答卷，不能改寫原題、題型或已有選項。請複製為草稿再修改。',
     unavailable: '請求失敗，請重試',
     expired: '請重新登入',
     limited: '嘗試次數過多，請稍後重試',
@@ -401,8 +476,27 @@ var T = {
     results: 'Results',
     refresh: 'Refresh',
     freshHint: 'Changes apply on the next startup.',
-    exportBtn: 'Export',
-    importBtn: 'Import',
+    backup: 'Backup & restore',
+    backupDownload: 'Download JSON backup',
+    backupFile: 'Choose backup file',
+    exportBtn: 'Copy backup',
+    importBtn: 'Paste backup',
+    backupNote: 'Backups include responses and project password hashes. Keep them private.',
+    preview: 'This backup contains {items} projects and {results} responses. It will replace all {currentItems} projects and {currentResults} responses.',
+    tooLarge: 'The data is too large. Check the file size and project settings.',
+    findAnswer: 'Search by ID, username or answer',
+    csv: 'Export CSV',
+    summary: 'Question statistics',
+    answered: 'Answered',
+    skipped: 'Skipped',
+    multiHint: 'Multiple-choice percentages use the number of respondents to this question and may add up to more than 100%.',
+    previous: 'Previous',
+    next: 'Next',
+    submitted: 'Submitted (UTC)',
+    csvUser: 'Username',
+    clearProject: 'Clear all responses in this project',
+    viewRows: 'View responses',
+    previewOK: 'Backup validated',
     paste: 'Paste backup JSON. Import replaces all projects and responses.',
     removePwd: 'Remove access password',
     invalidLimit: 'Check limits and maximum votes.',
@@ -448,10 +542,11 @@ function showToast(msg) {
 function explain(error) {
   return ({
     STALE_DATA: t.stale, HAS_RESULTS: t.hasResults, INVALID_LIMIT: t.invalidLimit,
+    INVALID_SCHEDULE: collectionLabels[adminLang].invalidSchedule,
     EMPTY_LABEL: t.invalid, MIN_OPTIONS: t.minCandidates, DUPLICATE_OPTIONS: t.duplicate,
     NO_QUESTIONS: t.minQuestions, INVALID_DATA: t.importFail, INVALID_ANSWER: t.importFail,
     WRONG_PASSWORD: t.loginError, UNAUTHORIZED: t.expired, RATE_LIMIT: t.limited,
-    BAD_PASSWORD: t.setupError, VERIFY_REQUIRED: t.verifyDesc
+    BAD_PASSWORD: t.setupError, VERIFY_REQUIRED: t.verifyDesc, TOO_LARGE: t.tooLarge
   })[error.code] || t.unavailable;
 }
 
@@ -488,6 +583,8 @@ function showLogin(initial) {
   setToken(null);
   cached = null;
   allItems = [];
+  resultView = { id: null };
+  $('backupMenu').open = false;
   setup = initial;
   refreshSequence++;
   $('refresh').disabled = false;
@@ -560,6 +657,7 @@ function renderPanel(data) {
   allItems = data.items;
   $('loginPage').style.display = 'none';
   $('mainPanel').style.display = 'block';
+  $('freshToggle').closest('.section').hidden = data.runtime === 'worker';
   $('freshToggle').classList.toggle('on', data.freshStart);
   $('freshHint').classList.toggle('show', data.freshStart);
   renderItemsList();
@@ -605,6 +703,9 @@ async function saveData(changes, extra = {}) {
   $('editModal').inert = true;
   try {
     const data = { ...changes, revision: cached.revision, resultCount: cached.resultCount };
+    if (extra.operation !== 'import') {
+      data.expectedCounts = Object.fromEntries(allItems.map(i => [i.id, i.results?.length || 0]));
+    }
     const response = await adminApi('save', { data, ...extra });
     if (!response.success || !response.data) throw new Error();
     renderPanel(response.data);
@@ -710,25 +811,64 @@ async function copyText(value, message) {
   }
 }
 
-async function exportData() {
-  if (await refreshData()) copyText(JSON.stringify({ items: cached.items }, null, 2), t.exportOk);
+function downloadFile(name, data, type) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([data], { type: type + ';charset=utf-8' }));
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
 
-function importData() {
-  const json = prompt(t.paste);
-  if (!json) return;
+function dateStamp() {
+  return new Date().toISOString().slice(0,19).replaceAll(':', '-');
+}
+
+async function exportData(download = false) {
+  if (!await refreshData()) return;
+  const json = JSON.stringify({ items: cached.items });
+  if (download) downloadFile('survey-backup-' + dateStamp() + '.json', json, 'application/json');
+  else await copyText(json, t.exportOk);
+}
+
+async function importData(file) {
+  if (file?.size > 10 * 1024 * 1024) return showToast(t.tooLarge);
+  const session = token;
   try {
-    const data = JSON.parse(json);
-    if (!Array.isArray(data.items)) throw new Error();
+    const json = file ? await file.text() : prompt(t.paste);
+    if (!json || session !== token) return;
+    const data = JSON.parse(json.replace(/^\uFEFF/, ''));
+    if (!Array.isArray(data?.items)) return showToast(t.importFail);
+    const info = await adminApi('preview-import', { items: data.items });
+    if (info.revision !== cached.revision || info.currentResults !== cached.resultCount) {
+      return showToast(t.stale);
+    }
+    const description = t.preview.replace(/\{(\w+)\}/g, (_, key) => info[key]);
     requireVerify(async verification => {
+      if (cached?.revision !== info.revision || cached.resultCount !== info.currentResults) return showToast(t.stale);
       if (await saveData({ items: data.items }, { operation: 'import', verification })) showToast(t.importOk);
-    }, t.paste);
-  } catch {
-    showToast(t.importFail);
+    }, description);
+    $('confirmTitle').textContent = t.previewOK;
+  } catch (error) {
+    showToast(error.code ? explain(error) : t.importFail);
   }
 }
 
+$('backupInput').onchange = event => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (file) importData(file);
+};
+document.addEventListener('click', event => {
+  if (!event.target.closest('#backupMenu summary')) $('backupMenu').open = false;
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') $('backupMenu').open = false;
+});
+
 function renderItemsList() {
+  const labels = collectionLabels[adminLang];
   const query = $('search').value.trim().toLowerCase();
   const list = $('itemsList');
   list.replaceChildren();
@@ -737,19 +877,41 @@ function renderItemsList() {
     const card = document.createElement('div');
     card.className = 'item-card';
     const type = item.type === 'vote' ? 'vote' : 'survey';
+    const state = collectionState(item);
     const meta = [
       item.questions.length + ' ' + t.questionsCount, t.ipLimitLabel + (item.ipLimit || t.ipUnlimited),
-      (item.results?.length || 0) + ' ' + t.responses, item.password ? t.hasPassword : t.noPassword,
+      (item.results?.length || 0) + (item.responseLimit ? ' / ' + item.responseLimit : '') + ' ' + t.responses, item.password ? t.hasPassword : t.noPassword,
       item.requireUsername ? t.named : t.anonymous, item.preventDuplicateUsername ? t.noDupUser : t.allowDupUser
     ];
     card.innerHTML = '<div class="item-info"><div class="item-name">' + escHtml(item.title) +
       '<span class="item-badge ' + type + '">' + t[type] + '</span>' +
       '<span class="id-badge" title="' + t.copyId + '">' + escHtml(item.shortId) + '</span></div>' +
+      '<div class="item-state' + (state === 'open' ? '' : ' muted') + '">' +
+      escHtml(stateLabel({ ...item, state }, adminLang)) + '</div>' +
       '<div class="item-meta">' + escHtml(meta.join(' | ')) + '</div></div>' +
       '<div class="item-actions"><button class="btn btn-sm">' + t.editItem +
-      '</button><button class="btn btn-sm btn-danger">' + t.delete + '</button></div>';
+      '</button><button class="btn btn-sm duplicate">' + labels.duplicate + '</button>' +
+      (item.results?.length ? '<button class="btn btn-sm details">' + t.viewRows + '</button>' : '') +
+      (state === 'draft' ? '' : '<button class="btn btn-sm share">' + labels.share + '</button>') +
+      '<button class="btn btn-sm btn-danger">' + t.delete + '</button></div>';
     card.querySelector('.id-badge').onclick = () => copyText(item.shortId, t.copied);
     card.querySelector('button').onclick = () => showItemEditor(item);
+    const details = card.querySelector('.details');
+    if (details) details.onclick = () => {
+      $('resultItemSelect').value = item.id;
+      loadResults();
+      $('resultItemSelect').scrollIntoView({ block: 'center' });
+    };
+    const share = card.querySelector('.share');
+    if (share) share.onclick = () => copyText(participationLink(item, adminLang), labels.copiedLink);
+    card.querySelector('.duplicate').onclick = () => {
+      const duplicate = { ...item, id: newId('item'), shortId: undefined, version: undefined,
+        title: item.title + ' · ' + labels.copyTitle, status: 'draft', startsAt: null, endsAt: null,
+        questions: item.questions.map(q => ({ ...q, id: newId('q') })) };
+      delete duplicate.results;
+      $('search').value = '';
+      saveData({ items: [...definitions(), duplicate] });
+    };
     card.querySelector('.btn-danger').onclick = () => requireVerify(verification =>
       saveData({ items: definitions().filter(i => i.id !== item.id) }, { verification }), t.confirmDelete + ' ' + item.title);
     list.append(card);
@@ -757,42 +919,99 @@ function renderItemsList() {
   if (!list.children.length) list.innerHTML = '<div class="empty">' + (query ? t.noSearchResults : t.noItems) + '</div>';
 }
 
+let resultView = { id: null, query: '', page: 0, details: true };
+
 function loadResults() {
   const container = $('resultsContainer');
   const item = allItems.find(i => i.id === $('resultItemSelect').value);
   container.replaceChildren();
+  if (resultView.id !== item?.id) resultView = { id: item?.id, query: '', page: 0, details: true };
   if (!item) return;
   if (!item.results?.length) {
+    resultView.query = '';
     container.innerHTML = '<div class="empty">' + t.noResults + '</div>';
     return;
   }
-  container.innerHTML = item.results.slice().reverse().map(row => {
-    const user = row.username ? ' | ' + t.usernameLabel + ' ' + escHtml(row.username) : '';
-    const answers = item.questions.map(q => {
-      const input = row.answers?.[q.id];
-      const value = input?.value ?? input;
-      let answer = value;
-      if (q.type !== 'text') {
-        const indices = Array.isArray(value) ? value : [value];
-        answer = indices.map(i => q.options?.[i]).filter(Boolean).join(', ');
-        if (input?.other) answer += ' (' + input.other + ')';
-      }
-      return '<div class="answer-row"><span class="a-label">' + escHtml(q.text) +
-        '</span><span>' + escHtml(answer || t.empty) + '</span></div>';
-    }).join('');
-    return '<div class="result-card"><div class="result-header"><span>#' + escHtml(row.id) + user +
-      '</span><span>' + new Date(row.time).toLocaleString(adminLang) + '</span></div>' + answers + '</div>';
-  }).join('');
-  const button = document.createElement('button');
-  button.className = 'btn btn-danger btn-sm';
-  button.textContent = t.clearAllResults;
-  button.onclick = () => requireVerify(async verification => {
+  container.innerHTML = '<div class="report-bar form-group"><input type="search" id="answerSearch">' +
+    '<span id="answerCount" aria-live="polite"></span><button id="saveCSV" class="btn btn-sm">' + t.csv +
+    '</button></div><details id="summary"><summary>' + t.summary + '</summary><div id="breakdown"></div></details>' +
+    '<div id="answerCards"></div><div class="report-foot"><div id="pager"></div>' +
+    '<button id="clearResults" class="btn btn-danger btn-sm">' + t.clearProject + '</button></div>';
+  const input = $('answerSearch');
+  input.placeholder = t.findAnswer;
+  input.setAttribute('aria-label', t.findAnswer);
+  input.value = resultView.query;
+  $('summary').open = resultView.details;
+  $('summary').ontoggle = event => { if (event.target.isConnected) resultView.details = event.target.open; };
+  let rows;
+  function render() {
+    rows = filterResponses(item, resultView.query).slice().reverse();
+    $('answerCount').textContent = rows.length + ' / ' + item.results.length + ' ' + t.responses;
+    $('saveCSV').disabled = rows.length === 0;
+    $('summary').hidden = rows.length === 0;
+    $('breakdown').innerHTML = rows.length ? item.questions.map(q => {
+      const { answered, skipped, counts } = questionReport(q, rows);
+      const options = counts.map((count, index) => {
+        const pct = answered ? Math.round(count * 1000 / answered) / 10 : 0;
+        return '<div class="report-row"><span>' + escHtml(q.options[index]) +
+          '</span><progress max="100" value="' + pct + '"></progress><span>' + count + ' · ' + pct + '%</span></div>';
+      }).join('');
+      return '<section><h4>' + escHtml(q.text) + '</h4><small>' + t.answered + ' ' + answered + ' · ' +
+        t.skipped + ' ' + skipped + '</small>' + options +
+        (q.type === 'multiple' ? '<small>' + t.multiHint + '</small>' : '') + '</section>';
+    }).join('') : '';
+    renderPage();
+  }
+  function renderPage() {
+    const size = 20;
+    const pages = Math.ceil(rows.length / size);
+    resultView.page = Math.max(0, Math.min(resultView.page, pages - 1));
+    const start = resultView.page * size;
+    $('answerCards').innerHTML = rows.slice(start, start + size).map(row => {
+      const user = row.username ? ' | ' + t.usernameLabel + ' ' + escHtml(row.username) : '';
+      const answers = item.questions.map(q => '<div class="answer-row"><span class="a-label">' + escHtml(q.text) +
+        '</span><span>' + escHtml(answerText(q, row.answers[q.id]) || t.empty) + '</span></div>').join('');
+      return '<div class="result-card"><div class="result-header"><span>#' + escHtml(row.id) + user +
+        '</span><span>' + new Date(row.time).toLocaleString(adminLang) + '</span></div>' + answers + '</div>';
+    }).join('') || '<div class="empty">' + t.noSearchResults + '</div>';
+    const pager = $('pager');
+    pager.replaceChildren();
+    if (pages <= 1) return;
+    const turn = (step, title, disabled) => {
+      const btn = document.createElement('button');
+      btn.className = 'btn btn-sm';
+      btn.textContent = title;
+      btn.disabled = disabled;
+      btn.onclick = () => {
+        resultView.page += step;
+        renderPage();
+        $('answerCards').scrollIntoView({ block: 'start' });
+      };
+      return btn;
+    };
+    pager.append(turn(-1, t.previous, start === 0), (resultView.page + 1) + ' / ' + pages,
+      turn(1, t.next, resultView.page + 1 === pages));
+  }
+  input.oninput = () => {
+    resultView.query = input.value;
+    resultView.page = 0;
+    render();
+  };
+  $('saveCSV').onclick = () => downloadFile(item.shortId + '-' + dateStamp() + '.csv',
+    responseCSV(item, rows, ['ID', t.submitted, t.csvUser]), 'text/csv');
+  $('clearResults').onclick = () => requireVerify(async verification => {
     if (await saveData({}, { operation: 'clear', clearId: item.id, verification })) showToast(t.clearResults);
-  }, t.confirmClear + ' ' + item.title);
-  container.append(button);
+  }, t.confirmClear + ' ' + item.title + ' (' + item.results.length + ' ' + t.responses + ')');
+  render();
 }
 
 function showAddItem(type) { showItemEditor(null, type); }
+
+function localInputTime(timestamp) {
+  if (!timestamp) return '';
+  const date = new Date(timestamp);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
 
 function showItemEditor(item, defaultType) {
   var modal = document.getElementById('editModal');
@@ -804,6 +1023,18 @@ function showItemEditor(item, defaultType) {
   html += '<div class="form-group"><label>' + t.type + '</label><select id="editType" onchange="changeEditType(this.value)"><option value="survey"' + (data.type === 'survey' ? ' selected' : '') + '>' + t.survey + '</option><option value="vote"' + (data.type === 'vote' ? ' selected' : '') + '>' + t.vote + '</option></select></div>';
   html += '<div class="form-group"><label>' + t.title + '</label><input type="text" id="editTitle" value="' + escHtml(data.title) + '"></div>';
   html += '<div class="form-group"><label>' + t.description + '</label><textarea id="editDesc">' + escHtml(data.description || '') + '</textarea></div>';
+  const labels = collectionLabels[adminLang];
+  html += '<div class="intake"><div class="form-group"><label for="editStatus">' + labels.status +
+    '</label><select id="editStatus">' + ['open', 'draft', 'closed'].map(status =>
+      '<option value="' + status + '"' + (data.status === status ? ' selected' : '') + '>' + labels[status] + '</option>'
+    ).join('') + '</select></div>' +
+    '<div class="form-group"><label for="responseLimit">' + labels.capacity + '</label>' +
+    '<input type="number" min="0" id="responseLimit" value="' + Number(data.responseLimit || 0) + '"></div>' +
+    '<div class="form-group"><label for="startsAt">' + labels.starts + '</label>' +
+    '<input type="datetime-local" id="startsAt" value="' + localInputTime(data.startsAt) + '"></div>' +
+    '<div class="form-group"><label for="endsAt">' + labels.ends + '</label>' +
+    '<input type="datetime-local" id="endsAt" value="' + localInputTime(data.endsAt) + '"></div>' +
+    '<small>' + labels.schedule + ' · ' + escHtml(Intl.DateTimeFormat().resolvedOptions().timeZone) + '</small></div>';
   html += '<div class="form-group"><label>' + t.ipLimit + '</label><input type="number" id="editIpLimit" value="' + Number(data.ipLimit || 0) + '" min="0"></div>';
 
   // 项目密码
@@ -994,6 +1225,13 @@ async function saveItem(id) {
   const title = $('editTitle').value.trim();
   const description = $('editDesc').value.trim();
   const ipLimit = Number($('editIpLimit').value);
+  const responseLimit = Number($('responseLimit').value);
+  if (!Number.isSafeInteger(responseLimit) || responseLimit < 0 || !$('responseLimit').checkValidity() ||
+    !$('editIpLimit').checkValidity()) return showToast(t.invalidLimit);
+  if (!$('startsAt').checkValidity() || !$('endsAt').checkValidity()) return showToast(collectionLabels[adminLang].invalidSchedule);
+  const startsAt = $('startsAt').value ? new Date($('startsAt').value).toISOString() : null;
+  const endsAt = $('endsAt').value ? new Date($('endsAt').value).toISOString() : null;
+  if (startsAt && endsAt && startsAt >= endsAt) return showToast(collectionLabels[adminLang].invalidSchedule);
   const questions = window._editQuestions;
   if (!title) return showToast(t.title + ' ' + t.required);
   if (!questions.length) return showToast(t.minQuestions);
@@ -1013,6 +1251,7 @@ async function saveItem(id) {
   if (!item) return showToast(t.stale);
   if (!id) items.push(item);
   Object.assign(item, {
+    status: $('editStatus').value, responseLimit, startsAt, endsAt,
     type, title, description, ipLimit, questions, requireUsername: window._editRequireUsername,
     preventDuplicateUsername: window._editDupUsername,
     showResultsBefore: window._editShowResultsBefore, showResultsAfter: window._editShowResultsAfter

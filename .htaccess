@@ -2,7 +2,7 @@
 AddDefaultCharset UTF-8
 
 # 如在 Apache 下使用，API 仍需交给 Node 处理。只允许静态页面及其资源。
-<FilesMatch "(?i)^(?!(?:index|survey|vote|select|404)\.html$|(?:client|participant)\.js$|favicon\.svg$|robots\.txt$).+">
+<FilesMatch "(?i)^(?!(?:index|survey|vote|select|404)\.html$|(?:client|participant|collection|report)\.js$|favicon\.svg$|robots\.txt$).+">
   Require all denied
 </FilesMatch>
 

@@ -2,4 +2,12 @@ node_modules/
 data.json
 data.json.*.tmp
 .env
+.env.*
+.dev.vars*
+worker/dist/
+worker/output/
+worker/.initial-admin/
+.cloudflare/
+.wrangler/
+.mf/
 *.log

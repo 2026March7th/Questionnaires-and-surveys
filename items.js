@@ -1,4 +1,5 @@
 const crypto = require('node:crypto');
+const { collectionState } = require('./collection');
 
 class ApiError extends Error {
   constructor(status, code, message) {
@@ -30,6 +31,23 @@ function flag(value, fallback = false) {
 function limit(value = 0) {
   check(Number.isSafeInteger(value) && value >= 0, '次数必须是非负整数', 'INVALID_LIMIT');
   return value;
+}
+
+function timestamp(value) {
+  if (value == null) return null;
+  check(typeof value === 'string' && Number.isFinite(Date.parse(value))
+    && new Date(value).toISOString() === value, '时间格式不正确', 'INVALID_SCHEDULE');
+  return value;
+}
+
+function collectionSettings(item) {
+  const status = item.status === undefined ? 'open' : item.status;
+  check(['open', 'closed', 'draft'].includes(status));
+  const startsAt = timestamp(item.startsAt);
+  const endsAt = timestamp(item.endsAt);
+  check(!startsAt || !endsAt || Date.parse(startsAt) < Date.parse(endsAt),
+    '结束时间必须晚于开始时间', 'INVALID_SCHEDULE');
+  return { status, startsAt, endsAt, responseLimit: limit(item.responseLimit) };
 }
 
 function questionsFor(item) {
@@ -74,6 +92,7 @@ function normalizeItems(items) {
     check(!preventDuplicateUsername || requireUsername);
     return {
       id: item.id, shortId, type: item.type, title: label(item.title), description: item.description || '',
+      ...collectionSettings(item),
       ipLimit: limit(item.ipLimit), requireUsername, preventDuplicateUsername,
       password: item.password || null, questions: questionsFor(item),
       showResultsBefore: flag(item.showResultsBefore), showResultsAfter: flag(item.showResultsAfter, true)
@@ -86,7 +105,7 @@ function preservesAnswers(old, item) {
   const byId = new Map(item.questions.map(q => [q.id, q]));
   return item.type === old.type && old.questions.every(prev => {
     const next = byId.get(prev.id);
-    return next && prev.type === next.type &&
+    return next && prev.text.trim() === next.text && prev.type === next.type &&
       (prev.type === 'text' || prev.options.every((option, i) => next.options[i] === option));
   });
 }
@@ -170,6 +189,8 @@ function submit(item, input, ipHash) {
       throw new ApiError(409, 'ALREADY_SUBMITTED', '这份表单已提交，请勿重复提交');
     }
   }
+  const state = collectionState(item);
+  if (state !== 'open') throw new ApiError(409, state.toUpperCase(), '当前项目未开放收集');
   if (item.ipLimit > 0 && results.filter(r => r.ipHash === ipHash).length >= item.ipLimit) {
     throw new ApiError(429, 'IP_LIMIT', '已达到提交次数上限');
   }
@@ -183,7 +204,9 @@ function submit(item, input, ipHash) {
 
 function summary(item) {
   const { id, shortId, type, title, description } = item;
-  return { id, shortId, type, title, description, questionCount: item.questions.length, hasPassword: !!item.password };
+  return { id, shortId, type, title, description, questionCount: item.questions.length,
+    hasPassword: !!item.password, state: collectionState(item),
+    startsAt: item.startsAt || null, endsAt: item.endsAt || null };
 }
 
 function statistics(item) {
@@ -205,6 +228,7 @@ function statistics(item) {
 
 function publicItem(item) {
   const view = summary(item);
+  if (view.state !== 'open') return view;
   const { requireUsername, preventDuplicateUsername, showResultsBefore, showResultsAfter } = item;
   view.questions = item.questions.map(({ id, type, text, required, options, maxVotes }) =>
     ({ id, type, text, required, options, maxVotes }));

@@ -10,6 +10,7 @@ npm run check
 ```
 
 `npm test` 在临时目录内运行本地 Workers 和 SQLite 持久化测试。`npm run check` 执行构建和部署预演，不上传文件。
+按主项目 README 安装 Playwright 与 Chromium 后，可在本目录执行 `npm run test:browser` 验证实际构建包的浏览器流程。测试请求只送到本地模拟器。
 
 ## 首次安装
 

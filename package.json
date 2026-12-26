@@ -6,9 +6,13 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
-    "test:browser": "node scripts/browser-smoke.js && node scripts/features-smoke.js"
+    "test:browser": "node scripts/browser-smoke.js && node scripts/features-smoke.js && node scripts/progress-smoke.js && node scripts/editor-smoke.js && node scripts/schedule-smoke.js"
   },
   "dependencies": {
-    "express": "^4.22.3"
+    "express": "^4.22.3",
+    "qrcode-generator": "2.0.4"
+  },
+  "devDependencies": {
+    "jsqr": "1.4.0"
   }
 }

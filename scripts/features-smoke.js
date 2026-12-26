@@ -1,6 +1,7 @@
 const { runBrowser } = require('./browser-fixture');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const jsQR = require('jsqr');
 
 runBrowser(async ({ context, read, baseURL }) => {
   const admin = await context.newPage();
@@ -74,13 +75,35 @@ runBrowser(async ({ context, read, baseURL }) => {
   await admin.waitForFunction(() => document.getElementById('toast').textContent.includes('参与链接已复制'));
   const link = await admin.evaluate(() => navigator.clipboard.readText());
   assert.equal(link, baseURL + '/survey.html?id=poll&lang=zh-CN');
+  await admin.click('.item-card .qr');
+  const { png, pixels, size } = await admin.locator('#shareImage').evaluate(canvas => {
+    const image = document.createElement('canvas');
+    const size = image.width = image.height = canvas.width / 3;
+    const ctx = image.getContext('2d');
+    ctx.drawImage(canvas, 0, 0, size, size);
+    return { png: canvas.toDataURL().split(',')[1], pixels: [...ctx.getImageData(0, 0, size, size).data], size };
+  });
+  assert.equal(jsQR(Uint8ClampedArray.from(pixels), size, size).data, link);
+  const savingImage = admin.waitForEvent('download');
+  await admin.click('#downloadShare');
+  assert.equal(fs.readFileSync(await (await savingImage).path(), 'base64'), png);
+  await admin.click('#dismissShare');
+  console.log('二维码解码地址与原参与链接一致，下载 PNG 与画布逐字节一致');
   await admin.locator('.item-card .duplicate').nth(1).click();
   const draft = admin.locator('.item-card').nth(2);
   await draft.waitFor();
   assert.equal(await draft.locator('.share').count(), 0);
+  assert.equal(await draft.locator('.qr').count(), 0);
   const duplicate = read().items[2];
   assert.equal(duplicate.status, 'draft');
   assert.equal(duplicate.startsAt, null);
+  await admin.click('#statusFilters [data-state=draft]');
+  assert.equal(await admin.locator('.item-card').count(), 1);
+  await admin.fill('#search', '没有这个项目');
+  assert.equal(await admin.locator('.item-card').count(), 0);
+  await admin.fill('#search', '');
+  await admin.click('#statusFilters [data-state=all]');
+  assert.equal(await admin.locator('.item-card').count(), 3);
   assert.notEqual(duplicate.id, upcoming.id);
   assert.notEqual(duplicate.questions[0].id, upcoming.questions[0].id);
   await user.goto('/select.html?lang=en');

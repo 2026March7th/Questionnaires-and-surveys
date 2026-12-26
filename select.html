@@ -77,6 +77,12 @@
 	.search-box .search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#9aa0a6;pointer-events:none}
 	.no-results{text-align:center;padding:24px;color:#9aa0a6;font-size:14px;display:none}
 	@media(max-width:480px){.container{padding:28px 16px}.item-card{padding:12px}}
+  .list-tools { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; margin-bottom:14px; gap:8px; }
+  .list-tools .filters { margin:0; }
+  #reloadItems { border:none; color:#1659b0; background:transparent; cursor:pointer; padding:8px; font:inherit; font-size:13px; }
+  #reloadItems:hover { background:#f1f6ff; border-radius:6px; }
+  #reloadItems:disabled { opacity:.55; }
+  #listWarning { color:#8b480a; background:#fff8e4; border-radius:8px; font-size:13px; padding:10px 12px; margin-bottom:12px; }
 </style>
 </head>
 <body>
@@ -102,7 +108,11 @@
     <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
     <input type="text" id="searchInput" placeholder="搜索关键词或ID..." oninput="filterItems()">
   </div>
-  <div class="filters" id="filters"></div>
+  <div class="list-tools">
+    <div class="filters" id="filters"></div>
+    <button type="button" id="reloadItems"></button>
+  </div>
+  <div id="listWarning" role="status" hidden></div>
   <div class="item-list" id="itemList"></div>
   <div class="no-results" id="noResults">未找到匹配的项目</div>
   <div class="empty" id="emptyMsg" style="display:none">暂无可用问卷或投票</div>
@@ -206,14 +216,47 @@ for (const key of ['all', 'open', 'survey', 'vote']) {
 	  renderItems(val || null);
 	}
 
-api('items').then(function(data) {
+const reloadButton = $('reloadItems');
+const reloadLabel = { 'zh-CN': '刷新', 'zh-TW': '重新整理', en: 'Refresh' }[lang];
+const retryLabel = { 'zh-CN': '重试', 'zh-TW': '重試', en: 'Retry' }[lang];
+let boundaryTimer;
+async function refreshList() {
+  if (reloadButton.disabled) return;
+  reloadButton.disabled = true;
+  reloadButton.textContent = loading;
+  $('itemList').setAttribute('aria-busy', 'true');
+  clearTimeout(boundaryTimer);
+  try {
+    const data = await api('items');
     if (!Array.isArray(data.items)) throw new Error();
     allItems = data.items;
+    $('listWarning').hidden = true;
     $('emptyMsg').textContent = t.empty;
+    reloadButton.textContent = reloadLabel;
     filterItems();
-  }).catch(function() {
-    $('emptyMsg').textContent = failed;
-  });
+    let next = Infinity;
+    for (const item of allItems) {
+      const boundary = item.state === 'scheduled' ? item.startsAt : item.state === 'open' ? item.endsAt : null;
+      if (boundary) next = Math.min(next, Date.parse(boundary));
+    }
+    if (Number.isFinite(next) && Number.isFinite(data.serverTime)) {
+      boundaryTimer = setTimeout(refreshList, Math.min(2147483647, Math.max(1000, next - data.serverTime + 100)));
+    }
+  } catch {
+    reloadButton.textContent = retryLabel;
+    if (!allItems) $('emptyMsg').textContent = failed;
+    else {
+      $('listWarning').textContent = failed;
+      $('listWarning').hidden = false;
+    }
+  } finally {
+    $('itemList').setAttribute('aria-busy', 'false');
+    reloadButton.disabled = false;
+  }
+}
+reloadButton.onclick = refreshList;
+window.addEventListener('pageshow', event => { if (event.persisted) refreshList(); });
+refreshList();
 </script>
 </body>
 </html>

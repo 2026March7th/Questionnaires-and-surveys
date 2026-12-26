@@ -22,6 +22,7 @@ function createApp({ dataFile = path.join(__dirname, 'data.json'), trustProxy = 
   for (const [url, file] of Object.entries(staticFiles)) {
     app.get(url, (req, res) => res.sendFile(path.join(__dirname, file)));
   }
+  app.get('/qr.js', (req, res) => res.sendFile(require.resolve('qrcode-generator')));
 
   app.use('/api', (req, res, next) => {
     res.set('Cache-Control', 'no-store');

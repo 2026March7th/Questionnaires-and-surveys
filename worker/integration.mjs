@@ -46,6 +46,9 @@ test('Worker • HTTPS、SQLite 持久化、并发限额、备份回滚与会话
   const admin = await mf.dispatchFetch('https://survey.test/admin/');
   assert.equal(admin.status, 200);
   assert.match(await admin.text(), /admin/i);
+  const qr = await mf.dispatchFetch('https://survey.test/qr.js');
+  assert.equal(qr.status, 200);
+  assert.match(await qr.text(), /var qrcode/);
   assert.deepEqual(await call('version'), { version: pkg.version, runtime: 'worker' });
   assert.deepEqual(await call('admin/status'), { needSetup: false });
   await call('admin/setup', { password }, 409);

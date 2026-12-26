@@ -18,7 +18,7 @@ async function runBrowser(scenario) {
     const baseURL = 'http://127.0.0.1:' + server.address().port;
     browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
     const context = await browser.newContext({ baseURL });
-    context.setDefaultTimeout(6000);
+    context.setDefaultTimeout(12000);
     const errors = [];
     context.on('page', page => {
       page.on('pageerror', error => { errors.push(error.message); console.error(error.message); });

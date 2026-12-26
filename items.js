@@ -170,7 +170,7 @@ function importResults(item, results = []) {
 
 function submit(item, input, ipHash) {
   check(record(input));
-  const results = item.results ||= [];
+  const index = item.responseIndex;
   const row = { id: crypto.randomUUID(), time: new Date().toISOString(), ipHash };
   if (item.requireUsername || item.preventDuplicateUsername) {
     check(typeof input.username === 'string' && input.username.trim() && input.username.trim().length <= 128,
@@ -182,7 +182,7 @@ function submit(item, input, ipHash) {
   if (input.requestId !== undefined) {
     check(typeof input.requestId === 'string' && /^[a-f0-9]{32}$/.test(input.requestId));
     row.requestId = input.requestId;
-    const previous = results.find(r => r.requestId === row.requestId);
+    const previous = index ? index.byRequest(row.requestId) : item.results?.find(r => r.requestId === row.requestId);
     if (previous) {
       if (previous.ipHash === ipHash && previous.username === row.username &&
         JSON.stringify(previous.answers) === JSON.stringify(row.answers)) return false;
@@ -191,39 +191,42 @@ function submit(item, input, ipHash) {
   }
   const state = collectionState(item);
   if (state !== 'open') throw new ApiError(409, state.toUpperCase(), '当前项目未开放收集');
-  if (item.ipLimit > 0 && results.filter(r => r.ipHash === ipHash).length >= item.ipLimit) {
+  if (item.ipLimit > 0 && (index ? index.ipCount(ipHash) :
+    (item.results || []).filter(r => r.ipHash === ipHash).length) >= item.ipLimit) {
     throw new ApiError(429, 'IP_LIMIT', '已达到提交次数上限');
   }
-  if (item.preventDuplicateUsername && results.some(r => typeof r.username === 'string' &&
-    r.username.trim().toLowerCase() === row.username.toLowerCase())) {
+  if (item.preventDuplicateUsername && (index ? index.hasUser(row.username.toLowerCase()) :
+    item.results?.some(r => typeof r.username === 'string' && r.username.trim().toLowerCase() === row.username.toLowerCase()))) {
     throw new ApiError(409, 'DUPLICATE_USERNAME', '该用户名已经提交过');
   }
-  results.push(row);
-  return true;
+  return row;
 }
 
 function summary(item) {
   const { id, shortId, type, title, description } = item;
+  const state = collectionState(item);
   return { id, shortId, type, title, description, questionCount: item.questions.length,
-    hasPassword: !!item.password, state: collectionState(item),
+    hasPassword: !!item.password, state, ...(state === 'scheduled' ? { serverTime: Date.now() } : {}),
     startsAt: item.startsAt || null, endsAt: item.endsAt || null };
 }
 
 function statistics(item) {
-  const results = item.results || [];
+  const results = item.responseIndex?.rows() ?? item.results ?? [];
   const counts = Object.create(null);
-  for (const q of item.questions) {
-    const totals = q.options.map(() => 0);
-    for (const row of results) {
+  for (const q of item.questions) counts[q.id] = q.options.map(() => 0);
+  let total = 0;
+  for (const row of results) {
+    total++;
+    for (const q of item.questions) {
+      const totals = counts[q.id];
       const input = row.answers?.[q.id];
       const value = record(input) ? input.value : input;
       for (const i of new Set(Array.isArray(value) ? value : [value])) {
         if (Number.isInteger(i) && i >= 0 && i < totals.length) totals[i]++;
       }
     }
-    counts[q.id] = totals;
   }
-  return { total: results.length, counts };
+  return { total, counts };
 }
 
 function publicItem(item) {

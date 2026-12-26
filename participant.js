@@ -9,29 +9,104 @@ const area = $(isVote ? 'questionsArea' : 'questionArea');
 const actions = container.querySelector('.actions');
 const answers = Object.create(null);
 const otherTexts = Object.create(null);
-const requestId = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+let requestId = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
 let item, accessToken, busy = false, currentQ = 0;
 
 const messages = {
   'zh-CN': {
+    remember: '在本标签页暂存答案和用户名，提交成功后清除', saved: '进度已暂存',
+    restored: '已恢复上次作答进度', cannotSave: '当前浏览器无法暂存，请勿刷新页面',
     optional: '选填', unselect: '再次点击可取消选择', missing: '请完成第 {0} 题',
     loading: '加载中…', network: '请求失败，请重试', input: '请输入', votes: '票',
     duplicate: '该用户名已经提交过', limit: '最多可选 {0} 项', invalid: '请检查答案',
     stale: '项目已更新或授权已过期，请刷新页面', rate: '尝试次数过多，请稍后再试'
   },
   'zh-TW': {
+    remember: '在本分頁暫存答案和使用者名稱，提交成功後清除', saved: '進度已暫存',
+    restored: '已還原上次作答進度', cannotSave: '目前瀏覽器無法暫存，請勿重新整理',
     optional: '選填', unselect: '再次點選可取消選擇', missing: '請完成第 {0} 題',
     loading: '載入中…', network: '請求失敗，請重試', input: '請輸入', votes: '票',
     duplicate: '該用戶名已經提交過', limit: '最多可選 {0} 項', invalid: '請檢查答案',
     stale: '項目已更新或授權已過期，請重新整理', rate: '嘗試次數過多，請稍後再試'
   },
   en: {
+    remember: 'Save answers and username in this tab until submitted', saved: 'Progress saved',
+    restored: 'Progress restored', cannotSave: 'Unable to save in this browser. Keep this page open.',
     optional: 'Optional', unselect: 'Select again to clear', missing: 'Please answer question {0}.',
     loading: 'Loading…', network: 'Request failed. Please try again.', input: 'Your answer', votes: 'votes',
     duplicate: 'This username has already submitted a response.', limit: 'Select up to {0}', invalid: 'Check your answers.',
     stale: 'The form changed or access expired. Please refresh.', rate: 'Too many attempts. Please try again later.'
   }
 }[lang];
+
+// 仅在参与者勾选后写入当前标签页，项目密码和登录凭据不进入暂存内容。
+const progressKey = 'response-draft:v1:' + itemId;
+let pendingSave;
+
+function forgetProgress() {
+  clearTimeout(pendingSave);
+  $('rememberProgress').checked = false;
+  $('progressNote').textContent = '';
+  try { sessionStorage.removeItem(progressKey); } catch {}
+}
+
+function saveProgress() {
+  clearTimeout(pendingSave);
+  if (!item || !$('rememberProgress').checked) return;
+  try {
+    sessionStorage.setItem(progressKey, JSON.stringify({
+      version: item.version, requestId, answers, otherTexts, currentQ,
+      username: item.requireUsername ? $('usernameInput').value : '',
+      expires: Date.now() + 24 * 60 * 60 * 1000
+    }));
+    $('progressNote').textContent = messages.saved;
+  } catch {
+    forgetProgress();
+    $('progressNote').textContent = messages.cannotSave;
+  }
+}
+
+function setupProgress() {
+  const checkbox = $('rememberProgress');
+  checkbox.checked = false;
+  $('rememberLabel').textContent = messages.remember;
+  checkbox.onchange = () => checkbox.checked ? saveProgress() : forgetProgress();
+  container.addEventListener('input', event => {
+    if (event.target === checkbox || !checkbox.checked) return;
+    clearTimeout(pendingSave);
+    pendingSave = setTimeout(saveProgress, 200);
+  });
+  window.addEventListener('pagehide', saveProgress);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) saveProgress();
+  });
+  try {
+    const value = sessionStorage.getItem(progressKey);
+    if (!value) return;
+    const saved = JSON.parse(value);
+    if (saved.version !== item.version || !(saved.expires > Date.now()) ||
+      !/^[a-f0-9]{32}$/.test(saved.requestId) || !Number.isInteger(saved.currentQ) ||
+      saved.currentQ < 0 || saved.currentQ >= item.questions.length) return forgetProgress();
+    for (const q of item.questions) {
+      const answer = saved.answers[q.id];
+      if (answer === undefined) continue;
+      const validIndex = i => Number.isInteger(i) && i >= 0 && i < q.options.length;
+      if (q.type === 'text' ? typeof answer !== 'string' : q.type === 'single' ? !validIndex(answer) :
+        !Array.isArray(answer) || !answer.every(validIndex)) return forgetProgress();
+    }
+    for (const q of item.questions) {
+      if (saved.answers[q.id] !== undefined) answers[q.id] = saved.answers[q.id];
+      if (typeof saved.otherTexts?.[q.id] === 'string') otherTexts[q.id] = saved.otherTexts[q.id];
+    }
+    if (item.requireUsername) $('usernameInput').value = saved.username || '';
+    currentQ = saved.currentQ;
+    requestId = saved.requestId;
+    checkbox.checked = true;
+    $('progressNote').textContent = messages.restored;
+  } catch {
+    forgetProgress();
+  }
+}
 
 function errorText(error) {
   if (['CLOSED', 'SCHEDULED', 'ENDED', 'FULL'].includes(error.code)) return collectionLabels[lang][error.code.toLowerCase()];
@@ -133,6 +208,12 @@ function show(data) {
     const back = $('modal').querySelector('button');
     back.textContent = collectionLabels[lang].backToList;
     back.onclick = () => { location.href = '/select.html?lang=' + lang; };
+    if (data.state === 'scheduled' && Number.isFinite(data.serverTime)) {
+      const delay = Date.parse(data.startsAt) - data.serverTime;
+      if (Number.isFinite(delay)) {
+        setTimeout(() => location.reload(), Math.min(2147483647, Math.max(1000, delay + 100)));
+      }
+    }
     return;
   }
   if (data.type !== kind || !data.questions?.length) return notice(t.notFound);
@@ -151,6 +232,7 @@ function show(data) {
     $('usernameInput').placeholder = t.usernamePlaceholder;
     $('usernameField').querySelector('label').textContent = t.usernameLabel;
   }
+  setupProgress();
   container.style.display = 'block';
   if (isVote) {
     area.replaceChildren(...item.questions.map(renderQuestion));
@@ -247,6 +329,7 @@ function renderQuestion(q, index) {
         answers[q.id] = i;
       }
       update();
+      saveProgress();
       if (selected(i) && isOther(option)) input.focus();
     };
     choices.append(button);
@@ -279,12 +362,14 @@ function nextQuestion() {
   if (currentQ === item.questions.length - 1) return submitAnswers();
   currentQ++;
   renderStep();
+  saveProgress();
 }
 
 function prevQuestion() {
   if (busy || !currentQ) return;
   currentQ--;
   renderStep();
+  saveProgress();
 }
 
 function submitVote() {
@@ -307,6 +392,7 @@ async function submitAnswers() {
     return displayError(t.usernameRequired);
   }
   displayError('');
+  saveProgress();
   const result = { answers: Object.create(null), username, requestId };
   for (const [id, value] of Object.entries(answers)) {
     result.answers[id] = otherTexts[id] ? { value, other: otherTexts[id] } : value;
@@ -315,6 +401,7 @@ async function submitAnswers() {
   try {
     const saved = await api('submit/' + encodeURIComponent(itemId), { result, version: item.version }, headers());
     if (!saved.success) throw new Error();
+    forgetProgress();
     if (isVote && saved.stats) renderResults(saved.stats, false);
     else notice(t.thanks, true);
   } catch (error) {
@@ -360,6 +447,7 @@ function renderResults(stats, preview) {
     '<button class="btn btn-primary">' + t.backHome + '</button></div>';
   panel.querySelector('button').onclick = goHomeNow;
   area.hidden = true;
+  $('progressSettings').hidden = true;
   actions.style.display = 'none';
   $('usernameField').style.display = 'none';
   if (preview) {
@@ -369,6 +457,7 @@ function renderResults(stats, preview) {
     back.onclick = () => {
       panel.remove();
       area.hidden = false;
+      $('progressSettings').hidden = false;
       actions.style.display = '';
       if (item.requireUsername) $('usernameField').style.display = 'block';
     };

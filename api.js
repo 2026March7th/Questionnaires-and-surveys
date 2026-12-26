@@ -31,7 +31,7 @@ function createApi(store) {
     ...auth.endpoints,
     ...adminEndpoints(store, auth),
     'GET version': () => ({ version, runtime: store.runtime || 'node' }),
-    'GET items': () => ({ items: store.read().items.filter(i => i.status !== 'draft').map(summary) })
+    'GET items': () => ({ serverTime: Date.now(), items: store.read().items.filter(i => i.status !== 'draft').map(summary) })
   };
 
   async function unlock(req, item) {
@@ -52,9 +52,9 @@ function createApi(store) {
     data.ipKey ||= crypto.randomBytes(32).toString('hex');
     const ip = req.ip.replace(/^::ffff:/, '');
     const ipHash = crypto.createHmac('sha256', data.ipKey).update(item.id + '/' + ip).digest('hex');
-    const inserted = submit(item, req.body.result, ipHash);
+    const row = submit(item, req.body.result, ipHash);
+    if (row) store.write(data, { append: { item, row } });
     const stats = item.type === 'vote' && item.showResultsAfter !== false ? statistics(item) : undefined;
-    if (inserted) store.write(data, { append: item });
     return { success: true, stats };
   }
 

@@ -20,7 +20,7 @@ body{font-family:'Google Sans','Roboto',Arial,'Microsoft YaHei',sans-serif;backg
 .btn-danger{color:#d93025;border-color:#d93025}
 .btn-danger:hover{background:#fce8e6}
 .btn-sm{padding:4px 10px;font-size:12px}
-.content{max-width:1000px;margin:20px auto;padding:0 24px}
+.content{max-width:1120px;margin:20px auto;padding:0 24px}
 .section{background:#fff;border:1px solid #dadce0;border-radius:8px;padding:20px;margin-bottom:16px}
 .section-title{font-size:16px;font-weight:500;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
 .form-group{margin-bottom:12px}
@@ -48,8 +48,8 @@ body{font-family:'Google Sans','Roboto',Arial,'Microsoft YaHei',sans-serif;backg
 .item-card{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border:1px solid #e8eaed;border-radius:8px;margin-bottom:8px;transition:background .15s}
 .item-card:hover{background:#f8f9fa}
 .item-card .item-info{flex:1}
-.item-card .item-name{font-size:14px;font-weight:500;color:#202124}
-.item-card .item-meta{font-size:12px;color:#5f6368;margin-top:2px}
+.item-card .item-name{font-size:15px;font-weight:600;color:#202124;line-height:1.6}
+.item-card .item-meta{font-size:12px;color:#5f6368;margin-top:4px;line-height:1.65}
 .item-card .item-badge{font-size:11px;padding:2px 8px;border-radius:10px;margin-left:8px}
 .item-badge.survey{background:#e8f0fe;color:#1a73e8}
 .item-badge.vote{background:#fce8e6;color:#ea4335}
@@ -114,7 +114,7 @@ body{font-family:'Google Sans','Roboto',Arial,'Microsoft YaHei',sans-serif;backg
 .intake input{min-width:0}
 .item-state{font-size:12px;line-height:1.5;margin-top:6px;color:#256044}
 .item-state.muted{color:#865918}
-.item-card .item-actions{max-width:46%;justify-content:flex-end}
+.item-card .item-actions{max-width:52%;justify-content:flex-end;gap:6px}
 @media(max-width:640px){.intake{grid-template-columns:1fr}.item-card .item-actions{max-width:100%;justify-content:flex-start}}
 .login-page{padding:0 16px}
 @media(max-width:560px){.content,.header{padding:12px}.section,.modal{padding:14px}.item-card .item-info{flex-basis:100%}.header{position:static}}
@@ -137,6 +137,43 @@ body{font-family:'Google Sans','Roboto',Arial,'Microsoft YaHei',sans-serif;backg
 .answer-row span:last-child{white-space:pre-wrap;min-width:0}
 .btn:disabled{cursor:default;opacity:.55}
 @media(max-width:640px){.backup-menu>div{right:auto;left:-65px}.header-actions{gap:6px}.report-bar input{flex-basis:100%}.item-actions .btn{min-height:33px}}
+#shareDialog{border:none;border-radius:14px;margin:auto;padding:22px;width:min(390px,calc(100% - 28px));color:#202124}
+#shareDialog::backdrop{background:#16243a80}
+#shareDialog h3{font-size:18px;text-align:center;overflow-wrap:anywhere}
+#shareDialog p{text-align:center;font-size:13px;color:#5f6368;margin:10px 0}
+#shareDialog canvas{display:block;width:min(100%,256px);height:auto;margin:8px auto;image-rendering:pixelated}
+#shareDialog .modal-actions{flex-wrap:wrap;justify-content:center}
+.qe-header .qe-tools{display:flex;gap:4px;margin-left:auto}
+.qe-header .qe-tools button{padding:4px 8px}
+.qe-header .btn-del{min-width:24px;min-height:24px}
+.batch{margin:8px 0 0;padding:10px;background:#fff;border:1px solid #dce4ef;border-radius:6px}
+.batch textarea{display:block;margin-bottom:8px;min-height:90px}
+#previewDialog{margin:auto;width:min(580px,calc(100% - 28px));max-height:86vh;border:none;border-radius:14px;padding:20px;color:#202124;overflow-wrap:anywhere}
+#previewDialog::backdrop{background:#16243a85}
+#previewDialog p{font-size:13px;color:#5f6368;line-height:1.6;white-space:pre-wrap;margin:8px 0}
+#previewDialog fieldset{min-width:0;padding:14px 12px;margin:16px 0;border:1px solid #d4e1f0;border-radius:8px;font-size:14px}
+#previewDialog fieldset label{display:flex;align-items:start;gap:10px;line-height:1.6;padding:6px 0}
+#previewDialog input{margin-top:5px;flex-shrink:0}
+#previewDialog textarea{width:100%;padding:8px;font:inherit}
+.modal-actions{flex-wrap:wrap}
+.section-title>span:first-child{margin-right:auto}
+.section-title .btn,.item-actions .btn{min-height:32px}
+.item-actions .btn-danger{border-color:transparent}
+.item-actions .btn:not(.btn-danger){color:#30415c}
+.item-actions .details{background:#edf4ff;color:#1659b0;border-color:#d3e3fc}
+.item-card button.id-badge{border:0;padding:4px 6px;font-weight:400}
+.project-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.project-tools .search-box{margin:0;flex:1 1 210px}
+.project-tools .search-box input{padding:9px 12px;border-radius:6px}
+#statusFilters{display:flex;flex-wrap:wrap;gap:6px}
+#statusFilters button{border:1px solid transparent;background:#f2f5f8;font:inherit;font-size:13px;color:#47546a;border-radius:6px;cursor:pointer;padding:7px 11px}
+#statusFilters button[aria-pressed=true]{color:#1758ae;background:#e8f0fe;border-color:#ccdefc;font-weight:500}
+#statusFilters button span{font-variant-numeric:tabular-nums;margin-left:7px}
+#search:focus-visible,.btn:focus-visible,button.id-badge:focus-visible{outline:2px solid #2461bc;outline-offset:2px}
+@media(max-width:750px){.item-card .item-actions{max-width:100%;justify-content:flex-start}.item-card .item-info{flex-basis:100%}.item-card{padding:12px}.item-card .item-actions .btn{min-height:34px}.project-tools .search-box{flex-basis:100%;order:-1}}
+@media(max-width:380px){.item-card .item-actions .btn{padding:5px 8px}.section-title .btn{padding:5px 9px}}
+@media(max-width:510px){.item-card .item-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}.item-card .item-actions .btn{padding:6px 3px;line-height:1.35;overflow-wrap:anywhere}.item-card .item-actions .btn-danger{border-color:#f4d3d0}}
+@media(max-width:510px){html[lang=en] .item-card .item-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -193,7 +230,10 @@ body{font-family:'Google Sans','Roboto',Arial,'Microsoft YaHei',sans-serif;backg
         <button class="btn btn-primary btn-sm" style="background:#1a73e8" data-i18n="newSurvey" onclick="showAddItem('survey')">+ 新建问卷</button>
         <button class="btn btn-primary btn-sm" style="background:#ea4335;border-color:#ea4335" data-i18n="newVote" onclick="showAddItem('vote')">+ 新建投票</button>
       </div>
-      <div class="search-box"><input id="search" type="search" oninput="renderItemsList()"></div>
+      <div class="project-tools">
+        <div id="statusFilters"></div>
+        <div class="search-box"><input id="search" type="search" oninput="renderItemsList()"></div>
+      </div>
       <div id="itemsList"><div class="empty">暂无项目</div></div>
     </div>
 
@@ -209,7 +249,18 @@ body{font-family:'Google Sans','Roboto',Arial,'Microsoft YaHei',sans-serif;backg
   </div>
 </div>
 
-<!-- 编辑弹窗 -->
+<dialog id="previewDialog" aria-labelledby="previewTitle"></dialog>
+<dialog id="shareDialog" aria-labelledby="shareTitle">
+  <h3 id="shareTitle"></h3>
+  <canvas id="shareImage"></canvas>
+  <p id="shareCaption"></p>
+  <div class="form-group"><input type="text" readonly id="shareURL" onclick="this.select()"></div>
+  <div class="modal-actions">
+    <button class="btn" id="dismissShare" onclick="$('shareDialog').close()"></button>
+    <button class="btn" id="copyShare"></button>
+    <button class="btn btn-primary" id="downloadShare"></button>
+  </div>
+</dialog>
 <div class="modal-overlay" id="editModal">
   <div class="modal" id="editModalContent"></div>
 </div>
@@ -255,6 +306,7 @@ body{font-family:'Google Sans','Roboto',Arial,'Microsoft YaHei',sans-serif;backg
 <script src="/client.js"></script>
 <script src="/collection.js"></script>
 <script src="/report.js"></script>
+<script src="/qr.js"></script>
 <script>
 'use strict';
 var T = {
@@ -308,6 +360,9 @@ var T = {
     results: '查看结果',
     refresh: '刷新',
     freshHint: '更改会在下次启动时生效',
+    moveUp: '上移', moveDown: '下移', copyQ: '复制题目', batch: '批量添加', lines: '每行一个选项，自动去重',
+    undoQ: '撤销删除', previewQ: '预览题目', practice: '仅供预览，试填内容不会提交或保存。',
+    qr: '二维码', png: '保存图片', dismiss: '关闭', scan: '扫码参与', qrFailed: '生成二维码失败，请复制参与链接',
     backup: '备份与恢复',
     backupDownload: '下载 JSON 备份',
     backupFile: '选择备份文件',
@@ -392,6 +447,9 @@ var T = {
     results: '查看結果',
     refresh: '重新整理',
     freshHint: '變更將於下次啟動生效',
+    moveUp: '上移', moveDown: '下移', copyQ: '複製題目', batch: '批次新增', lines: '每行一個選項，移除重複項目',
+    undoQ: '復原刪除', previewQ: '預覽題目', practice: '僅供預覽，試填內容不會提交或儲存。',
+    qr: '二維碼', png: '儲存圖片', dismiss: '關閉', scan: '掃碼參與', qrFailed: '無法產生二維碼，請複製參與連結',
     backup: '備份與還原',
     backupDownload: '下載 JSON 備份',
     backupFile: '選擇備份檔案',
@@ -476,6 +534,9 @@ var T = {
     results: 'Results',
     refresh: 'Refresh',
     freshHint: 'Changes apply on the next startup.',
+    moveUp: 'Move up', moveDown: 'Move down', copyQ: 'Duplicate question', batch: 'Add in bulk', lines: 'One option per line. Duplicates are skipped.',
+    undoQ: 'Undo deletion', previewQ: 'Preview', practice: 'Preview only. Your answers here will not be saved or submitted.',
+    qr: 'QR code', png: 'Save PNG', dismiss: 'Close', scan: 'Scan to participate', qrFailed: 'Could not generate a QR code. Copy the link instead.',
     backup: 'Backup & restore',
     backupDownload: 'Download JSON backup',
     backupFile: 'Choose backup file',
@@ -522,6 +583,7 @@ let saving = false;
 let confirming = null;
 let verification = null;
 let refreshSequence = 0;
+let projectFilter = 'all';
 let toastTimer;
 
 function setToken(value) {
@@ -576,6 +638,7 @@ function changeAdminLang(value) {
   $('confirmPwd').placeholder = t.loginNormal;
   $('freshLabel').textContent = t.freshLabel;
   $('search').placeholder = t.searchPlaceholder;
+  $('search').setAttribute('aria-label', t.searchPlaceholder);
   if (cached) renderPanel(cached);
 }
 
@@ -600,6 +663,8 @@ function showLogin(initial) {
   $('resultsContainer').replaceChildren();
   $('resultItemSelect').replaceChildren();
   $('search').value = '';
+  projectFilter = 'all';
+  $('statusFilters').replaceChildren();
   changeAdminLang(adminLang);
 }
 
@@ -867,7 +932,82 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape') $('backupMenu').open = false;
 });
 
+function showQR(item) {
+  const labels = collectionLabels[adminLang];
+  const url = participationLink(item, adminLang);
+  const canvas = $('shareImage');
+  try {
+    const code = qrcode(0, 'M');
+    code.addData(url);
+    code.make();
+    const cells = code.getModuleCount();
+    const scale = 12;
+    const edge = (cells + 8) * scale;
+    canvas.width = canvas.height = edge;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, edge, edge);
+    ctx.fillStyle = '#132a43';
+    for (let row = 0; row < cells; row++) {
+      for (let col = 0; col < cells; col++) {
+        if (code.isDark(row, col)) ctx.fillRect((col + 4) * scale, (row + 4) * scale, scale, scale);
+      }
+    }
+  } catch {
+    return showToast(t.qrFailed);
+  }
+  $('shareTitle').textContent = item.title;
+  $('shareCaption').textContent = t.scan + ' · ' + item.shortId + (item.password ? ' · ' + labels.locked : '');
+  $('shareURL').value = url;
+  $('shareURL').setAttribute('aria-label', labels.share);
+  $('dismissShare').textContent = t.dismiss;
+  $('copyShare').textContent = labels.share;
+  $('copyShare').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      $('copyShare').textContent = t.copied;
+    } catch { $('shareURL').select(); }
+  };
+  $('downloadShare').textContent = t.png;
+  $('downloadShare').onclick = () => {
+    const link = document.createElement('a');
+    link.href = canvas.toDataURL('image/png');
+    link.download = item.shortId + '-qr.png';
+    link.click();
+  };
+  $('shareDialog').showModal();
+}
+
+function renderFilters() {
+  const tally = { all: allItems.length };
+  for (const item of allItems) {
+    const state = collectionState(item);
+    tally[state] = (tally[state] || 0) + 1;
+  }
+  if (!tally[projectFilter]) projectFilter = 'all';
+  const filters = $('statusFilters');
+  const focused = filters.contains(document.activeElement);
+  filters.replaceChildren();
+  for (const key of ['all', 'open', 'draft', 'scheduled', 'closed', 'full', 'ended']) {
+    if (key !== 'all' && !tally[key]) continue;
+    const button = document.createElement('button');
+    button.dataset.state = key;
+    button.setAttribute('aria-pressed', String(projectFilter === key));
+    button.textContent = collectionLabels[adminLang][key];
+    const count = document.createElement('span');
+    count.textContent = tally[key];
+    button.append(count);
+    button.onclick = () => {
+      projectFilter = key;
+      renderItemsList();
+    };
+    filters.append(button);
+    if (focused && projectFilter === key) button.focus({ preventScroll: true });
+  }
+}
+
 function renderItemsList() {
+  renderFilters();
   const labels = collectionLabels[adminLang];
   const query = $('search').value.trim().toLowerCase();
   const list = $('itemsList');
@@ -878,24 +1018,27 @@ function renderItemsList() {
     card.className = 'item-card';
     const type = item.type === 'vote' ? 'vote' : 'survey';
     const state = collectionState(item);
+    if (projectFilter !== 'all' && state !== projectFilter) continue;
     const meta = [
-      item.questions.length + ' ' + t.questionsCount, t.ipLimitLabel + (item.ipLimit || t.ipUnlimited),
-      (item.results?.length || 0) + (item.responseLimit ? ' / ' + item.responseLimit : '') + ' ' + t.responses, item.password ? t.hasPassword : t.noPassword,
-      item.requireUsername ? t.named : t.anonymous, item.preventDuplicateUsername ? t.noDupUser : t.allowDupUser
-    ];
+      item.questions.length + ' ' + t.questionsCount,
+      (item.results?.length || 0) + (item.responseLimit ? ' / ' + item.responseLimit : '') + ' ' + t.responses,
+      item.requireUsername ? t.named : t.anonymous, item.preventDuplicateUsername ? t.noDupUser : '',
+      item.ipLimit ? t.ipLimitLabel + item.ipLimit : '', item.password ? t.hasPassword : ''
+    ].filter(Boolean);
     card.innerHTML = '<div class="item-info"><div class="item-name">' + escHtml(item.title) +
       '<span class="item-badge ' + type + '">' + t[type] + '</span>' +
-      '<span class="id-badge" title="' + t.copyId + '">' + escHtml(item.shortId) + '</span></div>' +
+      '<button class="id-badge" title="' + t.copyId + '">' + escHtml(item.shortId) + '</button></div>' +
       '<div class="item-state' + (state === 'open' ? '' : ' muted') + '">' +
       escHtml(stateLabel({ ...item, state }, adminLang)) + '</div>' +
-      '<div class="item-meta">' + escHtml(meta.join(' | ')) + '</div></div>' +
+      '<div class="item-meta">' + escHtml(meta.join(' · ')) + '</div></div>' +
       '<div class="item-actions"><button class="btn btn-sm">' + t.editItem +
       '</button><button class="btn btn-sm duplicate">' + labels.duplicate + '</button>' +
       (item.results?.length ? '<button class="btn btn-sm details">' + t.viewRows + '</button>' : '') +
-      (state === 'draft' ? '' : '<button class="btn btn-sm share">' + labels.share + '</button>') +
+      (state === 'draft' ? '' : '<button class="btn btn-sm share">' + labels.share +
+        '</button><button class="btn btn-sm qr">' + t.qr + '</button>') +
       '<button class="btn btn-sm btn-danger">' + t.delete + '</button></div>';
     card.querySelector('.id-badge').onclick = () => copyText(item.shortId, t.copied);
-    card.querySelector('button').onclick = () => showItemEditor(item);
+    card.querySelector('.item-actions button').onclick = () => showItemEditor(item);
     const details = card.querySelector('.details');
     if (details) details.onclick = () => {
       $('resultItemSelect').value = item.id;
@@ -904,11 +1047,14 @@ function renderItemsList() {
     };
     const share = card.querySelector('.share');
     if (share) share.onclick = () => copyText(participationLink(item, adminLang), labels.copiedLink);
+    const qr = card.querySelector('.qr');
+    if (qr) qr.onclick = () => showQR(item);
     card.querySelector('.duplicate').onclick = () => {
       const duplicate = { ...item, id: newId('item'), shortId: undefined, version: undefined,
         title: item.title + ' · ' + labels.copyTitle, status: 'draft', startsAt: null, endsAt: null,
         questions: item.questions.map(q => ({ ...q, id: newId('q') })) };
       delete duplicate.results;
+      projectFilter = 'all';
       $('search').value = '';
       saveData({ items: [...definitions(), duplicate] });
     };
@@ -1059,7 +1205,8 @@ function showItemEditor(item, defaultType) {
   // 使用类型特定的标签
   var isVote = data.type === 'vote';
   html += '<div class="form-group"><label>' + (isVote ? t.voteQuestions : t.questions) + '</label><div id="questionsEditor"></div>';
-  html += '<button class="btn btn-sm" onclick="addQuestion()">' + (isVote ? t.voteAddQuestion : t.addQuestion) + '</button></div>';
+  html += '<button class="btn btn-sm" onclick="addQuestion()">' + (isVote ? t.voteAddQuestion : t.addQuestion) + '</button>' +
+    ' <button class="btn btn-sm" id="undoRemoval" hidden>' + t.undoQ + '</button></div>';
 
     // 投票专用设置
     html += '<div class="vote-settings" id="voteSettings" style="display:' + (isVote ? 'block' : 'none') + '">';
@@ -1068,7 +1215,7 @@ function showItemEditor(item, defaultType) {
     html += '<div class="form-group" style="margin-bottom:0"><div class="toggle" onclick="toggleShowResultsAfter()"><div class="toggle-switch' + (data.showResultsAfter !== false ? ' on' : '') + '" id="editShowResultsAfter"></div><span class="toggle-label">' + t.showResultsAfter + '</span></div></div>';
     html += '</div>';
 
-    html += '<div class="modal-actions">';
+    html += '<div class="modal-actions"><button class="btn" id="previewQuestions" onclick="previewQuestions()">' + t.previewQ + '</button>';
   html += '<button class="btn" onclick="closeModal()">' + t.cancel + '</button>';
   html += '<button class="btn btn-primary" id="saveItemBtn">' + t.save + '</button>';
   html += '</div>';
@@ -1143,14 +1290,25 @@ function toggleDupUserSwitch() {
     document.getElementById('editShowResultsAfter').classList.toggle('on', window._editShowResultsAfter);
   }
 
+const switchedText = new WeakSet();
 function changeEditType(type) {
+    $('undoRemoval').hidden = true;
     window._editType = type;
     if (type === 'vote') {
       for (const q of window._editQuestions) {
         if (q.type === 'text') {
+          switchedText.add(q);
           q.type = 'single';
           q.options = ['', ''];
         }
+      }
+    } else {
+      for (const q of window._editQuestions) {
+        if (switchedText.has(q) && q.type === 'single' && !q.options.some(v => v.trim())) {
+          q.type = 'text';
+          delete q.options;
+        }
+        switchedText.delete(q);
       }
     }
     var vs = document.getElementById('voteSettings');
@@ -1185,7 +1343,12 @@ function changeEditType(type) {
       }
       html += '</select>';
       html += '<label style="margin-left:8px;font-size:12px"><input type="checkbox" onchange="toggleQRequired(' + qi + ',this.checked)" ' + (q.required !== false ? 'checked' : '') + '> ' + (isVote ? t.voteRequired : t.required) + '</label>';
-      html += '<button class="btn-del" onclick="deleteQuestion(' + qi + ')" style="margin-left:auto" title="' + t.delete + '">✕</button>';
+      html += '<div class="qe-tools"><button class="btn btn-sm move-up" title="' + t.moveUp +
+        '" aria-label="' + t.moveUp + '" onclick="moveQuestion(' + qi + ',-1)"' + (qi ? '' : ' disabled') + '>↑</button>' +
+        '<button class="btn btn-sm move-down" title="' + t.moveDown + '" aria-label="' + t.moveDown +
+        '" onclick="moveQuestion(' + qi + ',1)"' + (qi === qs.length - 1 ? ' disabled' : '') + '>↓</button>' +
+        '<button class="btn btn-sm copy-question" onclick="copyQuestion(' + qi + ')">' + t.copyQ + '</button>' +
+        '<button class="btn-del" onclick="deleteQuestion(' + qi + ')" title="' + t.delete + '">✕</button></div>';
       html += '</div>';
       html += '<div class="form-group"><label>' + (isVote ? t.voteQuestionText : t.questionText) + '</label><input type="text" value="' + escHtml(q.text || '') + '" oninput="updateQText(' + qi + ',this.value)"></div>';
       if (q.type === 'single' || q.type === 'multiple') {
@@ -1196,6 +1359,9 @@ function changeEditType(type) {
         });
         html += '</div>';
         html += '<button class="btn btn-sm" style="margin-top:4px" onclick="addOption(' + qi + ')">' + (isVote ? t.voteAddOption : t.addOption) + '</button>';
+        html += ' <button class="btn btn-sm batch-toggle" onclick="toggleBatch(this)">' + t.batch +
+          '</button><div class="batch" hidden><textarea placeholder="' + t.lines + '"></textarea>' +
+          '<button class="btn btn-primary btn-sm batch-add" onclick="addBatch(' + qi + ',this)">' + t.batch + '</button></div>';
         if (isVote && q.type === 'multiple') {
           html += '<div class="max-votes-row">' + t.maxVotesLabel + ' <input type="number" value="' + Number(q.maxVotes || 0) + '" min="0" oninput="updateMaxVotes(' + qi + ',this.value)" style="width:60px"> ' + t.maxVotesHint + '</div>';
         }
@@ -1207,13 +1373,87 @@ function changeEditType(type) {
   }
 
 function addQuestion() { window._editQuestions.push({ id: newId('q'), type: 'single', text: '', options: window._editType === 'vote' ? ['', ''] : [''], required: true }); renderQuestionsEditor(); }
-function deleteQuestion(qi) { window._editQuestions.splice(qi, 1); renderQuestionsEditor(); }
+function removeAt(list, index) {
+  const [removed] = list.splice(index, 1);
+  renderQuestionsEditor();
+  const undo = $('undoRemoval');
+  undo.hidden = false;
+  undo.onclick = () => {
+    list.splice(index, 0, removed);
+    undo.hidden = true;
+    renderQuestionsEditor();
+  };
+}
+
+function revealQuestion(index) {
+  renderQuestionsEditor();
+  const editor = $('questionsEditor').children[index];
+  editor.scrollIntoView({ block: 'nearest' });
+  editor.querySelector('.form-group input').focus({ preventScroll: true });
+}
+
+function moveQuestion(index, offset) {
+  const list = window._editQuestions;
+  const target = index + offset;
+  if (!list[target]) return;
+  [list[index], list[target]] = [list[target], list[index]];
+  revealQuestion(target);
+}
+
+function copyQuestion(index) {
+  const list = window._editQuestions;
+  const copy = JSON.parse(JSON.stringify(list[index]));
+  copy.id = newId('q');
+  list.splice(index + 1, 0, copy);
+  revealQuestion(index + 1);
+}
+
+function toggleBatch(button) {
+  const area = button.nextElementSibling;
+  area.hidden = !area.hidden;
+  if (!area.hidden) area.querySelector('textarea').focus();
+}
+
+function addBatch(index, button) {
+  const lines = button.previousElementSibling.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  if (!lines.length) return showToast(t.invalid);
+  const options = window._editQuestions[index].options;
+  const current = options.map(s => s.trim()).filter(Boolean);
+  const seen = new Set(current);
+  for (const line of lines) {
+    if (!seen.has(line)) current.push(line);
+    seen.add(line);
+  }
+  options.splice(0, options.length, ...current);
+  revealQuestion(index);
+}
+
+function previewQuestions() {
+  const dialog = $('previewDialog');
+  const questions = window._editQuestions;
+  if (!questions.length) return showToast(t.minQuestions);
+  const fields = questions.map((q, i) => {
+    const input = q.type === 'text' ? '<textarea rows="3"></textarea>' :
+      (q.options || []).map(option => '<label><input type="' + (q.type === 'multiple' ? 'checkbox' : 'radio') +
+        '" name="preview-' + i + '">' + escHtml(option) + '</label>').join('');
+    return '<fieldset><legend>' + (i + 1) + '. ' + escHtml(q.text) + (q.required === false ? '' : ' *') +
+      '</legend>' + input + '</fieldset>';
+  });
+  dialog.innerHTML = '<h3 id="previewTitle">' + escHtml($('editTitle').value || t.previewQ) +
+    '</h3><p>' + t.practice + '</p><p>' + escHtml($('editDesc').value) + '</p>' +
+    fields.join('') + '<button class="btn btn-primary">' + t.dismiss + '</button>';
+  dialog.querySelector('button').onclick = () => dialog.close();
+  dialog.onclose = () => dialog.replaceChildren();
+  dialog.showModal();
+}
+
+function deleteQuestion(qi) { removeAt(window._editQuestions, qi); }
 function changeQType(qi, type) { window._editQuestions[qi].type = type; if ((type === 'single' || type === 'multiple') && !window._editQuestions[qi].options) { window._editQuestions[qi].options = ['']; } renderQuestionsEditor(); }
 function toggleQRequired(qi, val) { window._editQuestions[qi].required = val; }
 function updateQText(qi, val) { window._editQuestions[qi].text = val; }
 function addOption(qi) { window._editQuestions[qi].options.push(''); renderQuestionsEditor(); }
 function updateOption(qi, oi, val) { window._editQuestions[qi].options[oi] = val; }
-function deleteOption(qi, oi) { window._editQuestions[qi].options.splice(oi, 1); renderQuestionsEditor(); }
+function deleteOption(qi, oi) { removeAt(window._editQuestions[qi].options, oi); }
   function updateMaxVotes(qi, val) { window._editQuestions[qi].maxVotes = Number(val); }
 
 function newId(prefix) {
@@ -1229,8 +1469,15 @@ async function saveItem(id) {
   if (!Number.isSafeInteger(responseLimit) || responseLimit < 0 || !$('responseLimit').checkValidity() ||
     !$('editIpLimit').checkValidity()) return showToast(t.invalidLimit);
   if (!$('startsAt').checkValidity() || !$('endsAt').checkValidity()) return showToast(collectionLabels[adminLang].invalidSchedule);
-  const startsAt = $('startsAt').value ? new Date($('startsAt').value).toISOString() : null;
-  const endsAt = $('endsAt').value ? new Date($('endsAt').value).toISOString() : null;
+  const original = allItems.find(i => i.id === id);
+  const timeField = key => {
+    const value = $(key).value;
+    if (!value) return null;
+    if (value === localInputTime(original?.[key])) return original[key];
+    return new Date(value).toISOString();
+  };
+  const startsAt = timeField('startsAt');
+  const endsAt = timeField('endsAt');
   if (startsAt && endsAt && startsAt >= endsAt) return showToast(collectionLabels[adminLang].invalidSchedule);
   const questions = window._editQuestions;
   if (!title) return showToast(t.title + ' ' + t.required);

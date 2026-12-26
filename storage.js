@@ -17,7 +17,8 @@ function openStore(file) {
   }
 
   // 单进程中保持读取、检查和替换连续执行，异常时保留原文件。
-  function write(data) {
+  function write(data, { append } = {}) {
+    if (append) (append.item.results ||= []).push(append.row);
     const tmp = file + '.' + crypto.randomUUID() + '.tmp';
     try {
       fs.writeFileSync(tmp, JSON.stringify(data, null, 2), { mode: 0o600, flag: 'wx', flush: true });

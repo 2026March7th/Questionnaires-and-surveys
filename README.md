@@ -2,7 +2,7 @@
 
 支持问卷、投票、限时收集和答卷分析。可使用 Node.js 与本地 `data.json`，也可使用 Cloudflare Workers 与 SQLite Durable Object。两种运行环境使用同一套校验和页面，各自独立保存数据。
 
-[在线入口](https://wjw.march7th.work/) · [下载最新正式版](https://github.com/2026March7th/Questionnaires-and-surveys/releases/latest) · [Worker 部署说明](worker/README.md)
+[在线入口](https://wjw.march7th.work/) · [下载最新正式版](https://github.com/2026March7th/Questionnaires-and-surveys/releases/latest) · [Worker 部署说明](worker/README.md) · [2.1.0 修复与验收](VERIFY.md)
 
 ## 快速开始
 
@@ -21,7 +21,9 @@ npm start
 
 ## 使用说明
 
-- **问卷**支持单选、多选、填空、必答、分步作答和返回修改。选项名为“其他”“其它”或“Other”时显示补充输入框。
+- **问卷**支持单选、多选、多行填空、必答、分步作答和返回修改。选填单选再次点击可取消。选项名为“其他”“其它”或“Other”时显示补充输入框。
+- **暂存进度**默认关闭。勾选后将答案、用户名和步骤暂存在当前标签页，项目密码不会写进暂存记录。取消勾选或提交成功会清除暂存。重新打开时，超过 24 小时或版本已变的暂存不会恢复。请勿在共用设备上暂存敏感内容。
+- **编辑与分享**支持整列粘贴选项、复制和排序题目、撤销最近一次删除、保存前试填。已收回答卷的项目如需改写题干或原有选项，请复制为草稿后修改。非草稿可复制链接或下载浏览器本地生成的二维码，密码需另行告知参与者。
 - **投票**支持单选、多选、每项最多可选票数，以及分别设置提交前和提交后能否查看汇总。每项至少填写两名候选人，最多票数设为 0 表示不限。百分比按选择该候选人的答卷数除以全部投票答卷数计算。
 - **项目**支持访问密码、用户名必填、同一用户名禁止重复提交和 IP 限额。用户名比较忽略首尾空白和大小写。项目的 8 位短 ID 可用于搜索。
 - **管理后台**支持创建、编辑、删除、查看答卷、清空、改密、导出和导入。可切换简体中文、繁體中文和 English。查看结果时会读取最新数据，也可点击“刷新”。
@@ -74,4 +76,4 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-两套测试都使用临时数据目录和本机随机端口，不读写实际答卷。服务入口为 `server.js`，数据读写、身份验证、后台保存和答卷规则分别位于 `storage.js`、`auth.js`、`admin.js` 和 `items.js`。管理页面为 `admin/index.html`，参与者表单逻辑由 `participant.js` 共用。
+本地接口和浏览器回归使用独立临时数据。Worker 测试见 [部署说明](worker/README.md)。两种运行环境共用 `api.js`、`auth.js`、`admin.js` 和 `items.js`。二维码由 [qrcode-generator](https://www.npmjs.com/package/qrcode-generator) 在本地生成，解码验证仅在浏览器测试中使用 jsQR。

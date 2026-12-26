@@ -2,12 +2,15 @@ import { build } from 'esbuild';
 import { readFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
+import { createRequire } from 'node:module';
 import manifest from '../public-files.js';
 
 const dir = fileURLToPath(new URL('.', import.meta.url));
 const files = manifest.staticFiles;
 const content = Object.fromEntries([...new Set(Object.values(files))].map(file =>
   [file, readFileSync(resolve(dir, '..', file), 'utf8').replace(/\r\n/g, '\n')]));
+files['/qr.js'] = 'qr.js';
+content['qr.js'] = readFileSync(createRequire(import.meta.url).resolve('qrcode-generator'), 'utf8').replace(/\r\n/g, '\n');
 mkdirSync(resolve(dir, 'dist'), { recursive: true });
 await build({
   absWorkingDir: dir, entryPoints: ['entry.js'], outfile: 'dist/worker.mjs', format: 'esm',

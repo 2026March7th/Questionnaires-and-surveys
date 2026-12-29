@@ -5,154 +5,139 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <title>选择问卷或投票</title>
+<link rel="stylesheet" href="/ui.css">
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body {
-    font-family: 'Google Sans', 'Roboto', Arial, 'Microsoft YaHei', sans-serif;
-    background: #fff;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
+  main { width: min(100% - 36px, 780px); margin: 0 auto; padding: 26px 0 56px; }
+  header, .list-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .brand { text-decoration: none; color: var(--strong); font-size: 15px; }
+  .brand:hover { text-decoration: underline; }
+  h1 { font-size: clamp(26px, 4vw, 34px); letter-spacing: -.02em; margin: 35px 0 3px; line-height: 1.3; }
+  .subtitle { font-size: 15px; color: var(--muted); }
+  .search-box { position: relative; margin: 24px 0 14px; }
+  .search-box input {
+    width: 100%; padding: 12px 16px 12px 46px; border-radius: 12px;
+    border: 1px solid #b5c9c0; background: var(--paper); font-size: 16px;
   }
-  .container {
-    width: calc(100% - 24px); max-width: 600px;
-    padding: 48px 40px 36px;
-    border: 1px solid #dadce0; border-radius: 8px;
-    margin: 20px;
+  .search-box input::placeholder { color: var(--muted); }
+  .search-icon { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+  .list-tools { margin: 0 0 18px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 4px; }
+  .list-tools button {
+    font: inherit; font-size: 14px; background: transparent;
+    padding: 8px 13px; min-height: 38px; border: 0; border-radius: 9px; color: var(--muted);
   }
-  .logo { text-align: center; margin-bottom: 16px; }
-  .logo svg { width: 48px; height: 48px; }
-  .title {
-    font-size: 22px; font-weight: 400; color: #202124;
-    text-align: center; margin-bottom: 8px; line-height: 1.4;
-  }
-  .subtitle {
-    font-size: 14px; color: #5f6368; text-align: center; margin-bottom: 32px;
-  }
-  .item-list { display: flex; flex-direction: column; gap: 12px; }
-  .state { font-size:12px; color:#18734c; margin-top:5px; line-height:1.5; }
-  .state.waiting { color:#865918; }
-  .filters { display:flex; gap:6px; margin:0 0 16px; flex-wrap:wrap; }
-  .filters button { border:1px solid #dadce0; border-radius:16px; padding:6px 13px; background:white; cursor:pointer; color:#414650; }
-  .filters button[aria-pressed=true] { border-color:#c5dafa; background:#e8f0fe; color:#1659b0; }
+  .list-tools button:hover { background: #e3ebe6; }
+  .filters button[aria-pressed=true] { background: var(--accent); color: white; font-weight: 600; }
+  #reloadItems { color: var(--accent); font-weight: 600; }
+  #listWarning { color: #874400; background: #fff0cd; border-radius: 8px; font-size: 14px; padding: 12px; margin-bottom: 12px; }
+  .item-list:not(:empty) { background: var(--paper); border-radius: 15px; border: 1px solid var(--line); }
   .item-card {
-    display: flex; align-items: center; padding: 16px 20px;
-    border: 1px solid #dadce0; border-radius: 8px; cursor: pointer;
-    transition: background 0.15s, border-color 0.15s;
-    text-decoration: none; color: inherit;
+    display: flex; align-items: center; gap: 16px; padding: 20px 22px;
+    color: inherit; text-decoration: none; overflow-wrap: anywhere;
   }
-  .item-card:hover { background: #f8f9fa; border-color: #1a73e8; }
+  .item-card + .item-card { border-top: 1px solid var(--line); }
+  .item-card:first-child { border-radius: 15px 15px 0 0; }
+  .item-card:last-child { border-radius: 0 0 15px 15px; }
+  .item-card:only-child { border-radius: 15px; }
+  .item-card:hover { background: #f8fcf9; color: var(--accent); }
   .item-icon {
-    width: 40px; height: 40px; border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    margin-right: 16px; flex-shrink: 0; font-size: 18px;
+    flex: none; width: 44px; height: 44px; align-self: start;
+    display: grid; place-items: center; color: var(--accent); background: var(--tint); border-radius: 12px;
   }
-  .item-icon.survey { background: #e8f0fe; color: #1a73e8; }
-  .item-icon.vote { background: #fce8e6; color: #ea4335; }
-  .item-info { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-  .item-name { font-size: 15px; font-weight: 500; color: #202124; }
-  .item-desc { font-size: 13px; color: #5f6368; margin-top: 2px; }
-  .item-meta { font-size: 12px; color: #9aa0a6; margin-top: 4px; }
-  .item-arrow { color: #9aa0a6; font-size: 18px; flex-shrink: 0; }
-  .empty {
-    text-align: center; padding: 48px 20px; color: #9aa0a6;
-    font-size: 14px; line-height: 1.6;
+  .item-icon.vote { color: var(--vote); background: var(--peach); }
+  .item-info { flex: 1; min-width: 0; }
+  .item-name { font-size: 18px; font-weight: 650; line-height: 1.4; }
+  .item-desc { font-size: 14px; color: var(--muted); margin-top: 4px; white-space: pre-line; }
+  .item-desc:empty { display: none; }
+  .metadata { display: flex; align-items: baseline; gap: 4px 14px; flex-wrap: wrap; margin-top: 8px; font-size: 13px; }
+  .item-meta { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .state { color: var(--accent); font-weight: 600; }
+  .state::before { content: ""; display: inline-block; width: 7px; height: 7px; background: currentColor; border-radius: 50%; margin: 0 6px 2px 0; }
+  .state.waiting { color: #885414; }
+  .item-arrow { display: flex; flex: none; color: var(--muted); }
+  .empty, .no-results {
+    font-size: 15px; color: var(--muted); padding: 48px 16px;
+    border: 1px dashed #b6c9c0; border-radius: 15px; text-align: center;
   }
-  .lang-bar {
-    text-align: right; margin-bottom: 16px;
+  @media (max-width: 550px) {
+    main { width: calc(100% - 28px); padding: 16px 0 36px; }
+    h1 { margin-top: 24px; }
+    .search-box { margin: 18px 0 12px; }
+    .item-card { gap: 10px; padding: 16px 12px; }
+    .item-icon { width: 34px; height: 34px; border-radius: 9px; }
+    .item-name { font-size: 16px; }
+    .list-tools { margin-bottom: 12px; gap: 4px; }
+    .list-tools button { padding: 8px; }
+    .filters { gap: 2px; }
   }
-  .lang-bar select {
-    padding: 6px 12px; border: 1px solid #dadce0; border-radius: 4px;
-    font-size: 13px; font-family: inherit; color: #5f6368; outline: none;
-  }
-  .lang-bar select:focus { border-color: #1a73e8; }
-.back-link{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:#5f6368;text-decoration:none;margin-bottom:20px;transition:color .15s}
-.back-link:hover{color:#1a73e8}
-	.back-link::before{content:'\2039';font-size:18px}
-	.search-box{position:relative;margin-bottom:16px}
-	.search-box input{width:100%;padding:10px 14px 10px 38px;border:1px solid #dadce0;border-radius:8px;font-size:14px;font-family:inherit;outline:none;transition:border-color .15s}
-	.search-box input:focus{border-color:#1a73e8;box-shadow:0 0 0 2px rgba(26,115,232,.15)}
-	.search-box .search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#9aa0a6;pointer-events:none}
-	.no-results{text-align:center;padding:24px;color:#9aa0a6;font-size:14px;display:none}
-	@media(max-width:480px){.container{padding:28px 16px}.item-card{padding:12px}}
-  .list-tools { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; margin-bottom:14px; gap:8px; }
-  .list-tools .filters { margin:0; }
-  #reloadItems { border:none; color:#1659b0; background:transparent; cursor:pointer; padding:8px; font:inherit; font-size:13px; }
-  #reloadItems:hover { background:#f1f6ff; border-radius:6px; }
-  #reloadItems:disabled { opacity:.55; }
-  #listWarning { color:#8b480a; background:#fff8e4; border-radius:8px; font-size:13px; padding:10px 12px; margin-bottom:12px; }
+  @media (max-width: 390px) { html[lang=en] .list-tools button { font-size: 13px; padding: 8px 6px; } }
 </style>
 </head>
 <body>
-
-<div class="container">
-  <div class="logo">
-    <svg viewBox="0 0 75 75" xmlns="http://www.w3.org/2000/svg" width="48" height="48">
-      <circle cx="37.5" cy="37.5" r="37.5" fill="#1a73e8"/>
-      <text x="37.5" y="48" text-anchor="middle" fill="white" font-size="32" font-family="Arial,sans-serif">?</text>
-    </svg>
-  </div>
-  <div class="lang-bar">
-    <select id="langSelect" onchange="changeLang(this.value)">
+<main>
+  <header>
+    <a class="brand" href="index.html" id="backLink">选择语言</a>
+    <select class="locale" id="langSelect" onchange="changeLang(this.value)">
       <option value="zh-CN">简体中文</option>
       <option value="zh-TW">繁體中文</option>
       <option value="en">English</option>
     </select>
-  </div>
-  <a class="back-link" href="index.html" id="backLink">上一步</a>
-  <div class="title" id="selTitle">选择要参与的投票或要答的问卷</div>
-  <div class="subtitle" id="selSubtitle">请选择一个项目以继续</div>
+  </header>
+  <h1 id="selTitle">选择问卷或投票</h1>
+  <p class="subtitle" id="selSubtitle">打开项目即可查看参与要求</p>
   <div class="search-box">
-    <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-    <input type="text" id="searchInput" placeholder="搜索关键词或ID..." oninput="filterItems()">
+    <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+    <input type="search" id="searchInput" placeholder="搜索关键词或 ID" oninput="pager.reset(); filterItems()">
   </div>
   <div class="list-tools">
     <div class="filters" id="filters"></div>
     <button type="button" id="reloadItems"></button>
   </div>
   <div id="listWarning" role="status" hidden></div>
-  <div class="item-list" id="itemList"></div>
-  <div class="no-results" id="noResults">未找到匹配的项目</div>
-  <div class="empty" id="emptyMsg" style="display:none">暂无可用问卷或投票</div>
-</div>
+  <div class="item-list" id="itemList" tabindex="-1"></div>
+  <nav class="page-nav" id="projectPager" hidden></nav>
+  <div class="no-results" id="noResults" role="status" style="display:none"></div>
+  <div class="empty" id="emptyMsg" role="status"></div>
+</main>
 
 <script src="/client.js"></script>
 <script>
 // ============ 多语言 ============
 var T = {
-	  'zh-CN': { title: '选择要参与的投票或要答的问卷', subtitle: '请选择一个项目以继续', empty: '暂无可用问卷或投票', search: '搜索关键词或ID...', noResults: '未找到匹配的项目', survey: '问卷', vote: '投票', questions: '个题目', unknown: '未知类型', back: '上一步' },
-	  'zh-TW': { title: '選擇要參與的投票或要答的問卷', subtitle: '請選擇一個項目以繼續', empty: '暫無可用問卷或投票', search: '搜尋關鍵詞或ID...', noResults: '未找到匹配的項目', survey: '問卷', vote: '投票', questions: '個題目', unknown: '未知類型', back: '上一步' },
-	  'en': { title: 'Choose a survey or vote to participate', subtitle: 'Please select an item to continue', empty: 'No surveys or votes available', search: 'Search by keyword or ID...', noResults: 'No matching items', survey: 'Survey', vote: 'Vote', questions: 'questions', unknown: 'Unknown', back: 'Back' }
-	};
+  'zh-CN': { title: '选择问卷或投票', subtitle: '按名称或 ID 搜索，也可以只看收集中的项目。', empty: '暂无可用问卷或投票', search: '搜索关键词或 ID', noResults: '未找到匹配的项目', survey: '问卷', vote: '投票', questions: '个题目', unknown: '未知类型', back: '选择语言' },
+  'zh-TW': { title: '選擇問卷或投票', subtitle: '依名稱或 ID 搜尋，也可以只看收集中的項目。', empty: '暫無可用問卷或投票', search: '搜尋關鍵詞或 ID', noResults: '未找到匹配的項目', survey: '問卷', vote: '投票', questions: '個題目', unknown: '未知類型', back: '選擇語言' },
+  'en': { title: 'Surveys and polls', subtitle: 'Search by name or ID, or filter by what’s open.', empty: 'No surveys or votes available', search: 'Search by keyword or ID', noResults: 'No matching items', survey: 'Survey', vote: 'Vote', questions: 'questions', unknown: 'Unknown', back: 'Choose language' }
+};
 
 const t = T[lang];
 const loading = { 'zh-CN': '加载中…', 'zh-TW': '載入中…', en: 'Loading…' }[lang];
 const failed = { 'zh-CN': '加载失败，请刷新重试', 'zh-TW': '載入失敗，請重新整理', en: 'Could not load items. Please refresh.' }[lang];
 document.title = t.title;
+$('langSelect').setAttribute('aria-label', t.back);
+$('searchInput').setAttribute('aria-label', t.search);
 $('emptyMsg').textContent = loading;
 $('emptyMsg').style.display = 'block';
 $('backLink').href = 'index.html?lang=' + lang;
 document.getElementById('langSelect').value = lang;
-	document.getElementById('selTitle').textContent = t.title;
-	document.getElementById('selSubtitle').textContent = t.subtitle;
-	document.getElementById('backLink').textContent = t.back;
-	document.getElementById('searchInput').placeholder = t.search;
-	document.getElementById('noResults').textContent = t.noResults;
+document.getElementById('selTitle').textContent = t.title;
+document.getElementById('selSubtitle').textContent = t.subtitle;
+document.getElementById('backLink').textContent = t.back;
+document.getElementById('searchInput').placeholder = t.search;
+document.getElementById('noResults').textContent = t.noResults;
 
-	function changeLang(l) {
-	  window.location.href = 'select.html?lang=' + l;
-	}
+function changeLang(l) {
+  window.location.href = 'select.html?lang=' + l;
+}
 
-	// ============ 数据加载 ============
-	var typeNames = { survey: t.survey, vote: t.vote };
-	var surveyIcon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1a73e8" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 10h6M9 14h6M9 6h6"/></svg>';
-	var voteIcon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ea4335" stroke-width="2"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2"/><path d="M12 12v5"/><path d="M9 15l3 3 3-3"/></svg>';
-	var arrowIcon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9aa0a6" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>';
+// ============ 数据加载 ============
+var typeNames = { survey: t.survey, vote: t.vote };
+var surveyIcon = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 10h6M9 14h6M9 6h6"/></svg>';
+var voteIcon = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2"/><path d="M12 12v5"/><path d="M9 15l3 3 3-3"/></svg>';
+var arrowIcon = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>';
 
 let allItems = null;
 const labels = collectionLabels[lang];
+const pager = projectPager($('itemList'), $('projectPager'), filterItems);
 let selectedType = 'all';
 for (const key of ['all', 'open', 'survey', 'vote']) {
   const button = document.createElement('button');
@@ -161,60 +146,40 @@ for (const key of ['all', 'open', 'survey', 'vote']) {
   button.setAttribute('aria-pressed', String(selectedType === key));
   button.onclick = () => {
     selectedType = key;
+    pager.reset();
     for (const el of $('filters').children) el.setAttribute('aria-pressed', String(el === button));
     filterItems();
   };
   $('filters').append(button);
 }
 
-	function renderItems(filter) {
-	  if (!allItems) return;
-      var items = allItems.filter(i => selectedType === 'all' || i.type === selectedType || i.state === selectedType);
-	  if (filter) {
-	    var q = filter.toLowerCase();
-	    items = items.filter(function(item) {
-	      if (item.shortId && item.shortId.toLowerCase().indexOf(q) >= 0) return true;
-	      if (item.title && item.title.toLowerCase().indexOf(q) >= 0) return true;
-	      if (item.description && item.description.toLowerCase().indexOf(q) >= 0) return true;
-	      return false;
-	    });
-	  }
-
-	  if (allItems.length === 0) {
-	    document.getElementById('emptyMsg').style.display = 'block';
-	    document.getElementById('itemList').innerHTML = '';
-	    document.getElementById('noResults').style.display = 'none';
-	    return;
-	  }
-
-	  if (items.length === 0) {
-	    document.getElementById('emptyMsg').style.display = 'none';
-	    document.getElementById('itemList').innerHTML = '';
-	    document.getElementById('noResults').style.display = 'block';
-	    return;
-	  }
-
-	  document.getElementById('emptyMsg').style.display = 'none';
-	  document.getElementById('noResults').style.display = 'none';
-	  document.getElementById('itemList').innerHTML = items.map(function(item) {
-	    var href = escHtml(participationLink(item, lang));
-	    return '<a class="item-card" href="' + href + '">' +
-	      '<div class="item-icon ' + escHtml(item.type) + '">' + (item.type === 'survey' ? surveyIcon : voteIcon) + '</div>' +
-	      '<div class="item-info">' +
-	        '<div class="item-name">' + escHtml(item.title) + '</div>' +
-	        '<div class="item-desc">' + escHtml(item.description || '') + '</div>' +
-	        '<div class="state' + (item.state === 'open' ? '' : ' waiting') + '">' + escHtml(stateLabel(item)) + (item.hasPassword ? ' · ' + labels.locked : '') + '</div>' +
-	        '<div class="item-meta">' + (typeNames[item.type] || t.unknown) + ' · ' + item.questionCount + ' ' + t.questions + (item.shortId ? ' · ID: ' + escHtml(item.shortId) : '') + '</div>' +
-	      '</div>' +
-	      '<div class="item-arrow">' + arrowIcon + '</div>' +
-	    '</a>';
-	  }).join('');
-	}
-
-	function filterItems() {
-	  var val = document.getElementById('searchInput').value.trim();
-	  renderItems(val || null);
-	}
+function filterItems() {
+  if (!allItems) return;
+  const query = $('searchInput').value.trim().toLowerCase();
+  const items = allItems.filter(item => {
+    if (selectedType !== 'all' && item.type !== selectedType && item.state !== selectedType) return false;
+    return !query || [item.title, item.description, item.shortId].some(value => value?.toLowerCase().includes(query));
+  });
+  const visible = pager.slice(items);
+  $('emptyMsg').style.display = allItems.length ? 'none' : 'block';
+  $('noResults').style.display = allItems.length && !items.length ? 'block' : 'none';
+  $('itemList').innerHTML = visible.map(item => {
+    const href = escHtml(participationLink(item, lang));
+    const questions = lang === 'en' && item.questionCount === 1 ? 'question' : t.questions;
+    const meta = [typeNames[item.type] || t.unknown, item.questionCount + ' ' + questions];
+    if (item.shortId) meta.push('ID ' + item.shortId);
+    return '<a class="item-card" href="' + href + '">' +
+      '<div class="item-icon ' + escHtml(item.type) + '">' + (item.type === 'survey' ? surveyIcon : voteIcon) + '</div>' +
+      '<div class="item-info">' +
+        '<div class="item-name">' + escHtml(item.title) + '</div>' +
+        '<div class="item-desc">' + escHtml(item.description || '') + '</div>' +
+        '<div class="metadata"><span class="state' + (item.state === 'open' ? '' : ' waiting') + '">' +
+          escHtml(stateLabel(item)) + (item.hasPassword ? ' · ' + labels.locked : '') + '</span>' +
+          '<span class="item-meta">' + escHtml(meta.join(' · ')) + '</span></div>' +
+      '</div><div class="item-arrow">' + arrowIcon + '</div>' +
+    '</a>';
+  }).join('');
+}
 
 const reloadButton = $('reloadItems');
 const reloadLabel = { 'zh-CN': '刷新', 'zh-TW': '重新整理', en: 'Refresh' }[lang];

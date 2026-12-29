@@ -11,6 +11,8 @@ const answers = Object.create(null);
 const otherTexts = Object.create(null);
 let requestId = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
 let item, accessToken, busy = false, currentQ = 0;
+const kindName = { 'zh-CN': ['问卷', '投票'], 'zh-TW': ['問卷', '投票'], en: ['Survey', 'Poll'] }[lang][isVote ? 1 : 0];
+for (const label of document.querySelectorAll('.form-kind span')) label.textContent = kindName;
 
 const messages = {
   'zh-CN': {
@@ -132,6 +134,13 @@ function setBusy(value) {
   $(isVote ? 'btnSubmit' : 'btnNext').disabled = value;
 }
 
+// 很长的一页切换后，浏览器会保留原滚动位置。将阅读位置移到新内容的开头。
+function focusHeading(element) {
+  element.tabIndex = -1;
+  element.focus({ preventScroll: true });
+  element.scrollIntoView({ block: 'nearest' });
+}
+
 function goHomeNow() {
   location.href = 'index.html?lang=' + lang;
 }
@@ -145,6 +154,7 @@ function notice(message, success = false) {
     t.backHome + '</button>';
   $('modal').querySelector('button').onclick = goHomeNow;
   $('modalOverlay').classList.add('show');
+  focusHeading($('modal'));
   if (success) {
     let seconds = 5;
     $('countdownText').textContent = t.redirecting.replace('{0}', seconds);
@@ -173,6 +183,7 @@ async function load() {
       $('pwdGate').style.display = 'block';
       $('pwdGateTitle').textContent = t.pwdGateTitle;
       $('pwdGateInput').placeholder = t.pwdGatePlaceholder;
+      $('pwdGateInput').setAttribute('aria-label', t.pwdGatePlaceholder);
       $('pwdGateBtn').textContent = t.pwdGateBtn;
       $('pwdGateInput').focus();
     } else {
@@ -224,7 +235,7 @@ function show(data) {
   if (item.endsAt) {
     const deadline = document.createElement('div');
     deadline.textContent = stateLabel(item);
-    deadline.style.marginTop = '8px';
+    deadline.className = 'deadline';
     $(kind + 'Desc').append(deadline);
   }
   if (item.requireUsername) {
@@ -262,7 +273,8 @@ function renderQuestion(q, index) {
   box.innerHTML = isVote ?
     '<div class="vote-item-header"><div class="vote-item-num">' + (index + 1) +
       '</div><div class="vote-item-text">' + title + '</div></div>' :
-    '<div class="question-num">' + $('pageIndicator').textContent + '</div><div class="question-text">' + title + '</div>';
+    '<div class="question-num" id="pageIndicator">' + t.page.replace('{0}', index + 1).replace('{1}', item.questions.length) +
+      '</div><h2 class="question-text" aria-describedby="pageIndicator">' + title + '</h2>';
   const hints = [];
   if (q.required === false) hints.push(messages.optional);
   if (q.type === 'single' && q.required === false) hints.push(messages.unselect);
@@ -295,15 +307,23 @@ function renderQuestion(q, index) {
   input.value = otherTexts[q.id] || '';
   input.placeholder = t.otherPlaceholder;
   input.oninput = () => { otherTexts[q.id] = input.value; };
-  const selected = i => multiple ? !!answers[q.id]?.includes(i) : answers[q.id] === i;
+  const picked = new Set(multiple ? answers[q.id] : []);
+  const selected = i => multiple ? picked.has(i) : answers[q.id] === i;
+  const otherOptions = new Set();
 
-  function update() {
-    let showOther = false;
-    Array.from(choices.children).forEach((button, i) => {
-      button.classList.toggle('selected', selected(i));
-      button.setAttribute('aria-pressed', String(selected(i)));
-      if (selected(i) && isOther(q.options[i])) showOther = true;
-    });
+  function updateChoice(i) {
+    const button = choices.children[i];
+    const on = selected(i);
+    button.classList.toggle('selected', on);
+    button.setAttribute('aria-pressed', String(on));
+    if (isOther(q.options[i])) {
+      if (on) otherOptions.add(i);
+      else otherOptions.delete(i);
+    }
+  }
+
+  function updateOther() {
+    const showOther = otherOptions.size > 0;
     input.classList.toggle('show', showOther);
     if (!showOther) {
       input.value = '';
@@ -317,24 +337,34 @@ function renderQuestion(q, index) {
     button.innerHTML = '<div class="' + (multiple ? 'check' : 'radio') + '"></div><span>' + escHtml(option) + '</span>';
     button.onclick = () => {
       displayError('');
+      const previous = answers[q.id];
       if (multiple) {
         const list = answers[q.id] ||= [];
-        if (selected(i)) list.splice(list.indexOf(i), 1);
-        else if (isVote && q.maxVotes > 0 && list.length >= q.maxVotes) {
+        if (selected(i)) {
+          list.splice(list.indexOf(i), 1);
+          picked.delete(i);
+        } else if (isVote && q.maxVotes > 0 && list.length >= q.maxVotes) {
           return displayError(messages.limit.replace('{0}', q.maxVotes));
-        } else list.push(i);
+        } else {
+          list.push(i);
+          picked.add(i);
+        }
       } else if (q.required === false && selected(i)) {
         delete answers[q.id];
       } else {
         answers[q.id] = i;
       }
-      update();
+      // 长列表仅更新发生变化的选项，保持其他按钮和焦点不动。
+      if (!multiple && Number.isInteger(previous) && previous !== i) updateChoice(previous);
+      updateChoice(i);
+      updateOther();
       saveProgress();
       if (selected(i) && isOther(option)) input.focus();
     };
     choices.append(button);
+    updateChoice(i);
   });
-  update();
+  updateOther();
   box.append(choices, input);
   return box;
 }
@@ -342,7 +372,6 @@ function renderQuestion(q, index) {
 function renderStep() {
   const total = item.questions.length;
   $('progressFill').style.width = (currentQ + 1) / total * 100 + '%';
-  $('pageIndicator').textContent = t.page.replace('{0}', currentQ + 1).replace('{1}', total);
   $('btnPrev').style.display = currentQ ? 'inline-block' : 'none';
   $('btnNext').textContent = currentQ === total - 1 ? t.submit : t.next;
   area.replaceChildren(renderQuestion(item.questions[currentQ], currentQ));
@@ -362,6 +391,7 @@ function nextQuestion() {
   if (currentQ === item.questions.length - 1) return submitAnswers();
   currentQ++;
   renderStep();
+  focusHeading(area.querySelector('.question-text'));
   saveProgress();
 }
 
@@ -369,6 +399,7 @@ function prevQuestion() {
   if (busy || !currentQ) return;
   currentQ--;
   renderStep();
+  focusHeading(area.querySelector('.question-text'));
   saveProgress();
 }
 
@@ -428,17 +459,16 @@ async function previewResults() {
 function renderResults(stats, preview) {
   displayError('');
   const panel = document.createElement('div');
-  let html = '<div class="result-header">' + t.resultTitle + '</div>';
+  let html = '<h2 class="result-header">' + t.resultTitle + '</h2>';
   for (const q of item.questions) {
     html += '<div class="result-item"><div class="result-item-title">' + escHtml(q.text) + '</div>';
     q.options.forEach((option, i) => {
       const count = stats.counts[q.id][i];
       const pct = stats.total ? Math.round(count / stats.total * 100) : 0;
       const unit = lang === 'en' && count === 1 ? 'vote' : messages.votes;
-      html += '<div class="bar-wrap"><div class="bar-label" title="' + escHtml(option) + '">' + escHtml(option) +
-        '</div><div class="bar-bg"><div class="bar-fill bar-' + i % 10 + '" style="width:' + pct + '%">' +
-        (pct >= 15 ? '<span class="bar-fill-text">' + pct + '%</span>' : '') +
-        '</div></div><div class="bar-count">' + count + ' ' + unit + '</div></div>';
+      html += '<div class="bar-wrap"><div class="bar-label">' + escHtml(option) +
+        '</div><div class="bar-numbers"><span class="bar-count">' + count + ' ' + unit + '</span>' + pct +
+        '%</div><div class="bar-bg" aria-hidden="true"><div class="bar-fill" style="width:' + pct + '%"></div></div></div>';
     });
     html += '</div>';
   }
@@ -460,10 +490,13 @@ function renderResults(stats, preview) {
       $('progressSettings').hidden = false;
       actions.style.display = '';
       if (item.requireUsername) $('usernameField').style.display = 'block';
+      focusHeading(area.querySelector('.vote-item-header'));
     };
     panel.querySelector('.result-actions').append(back);
   }
   container.append(panel);
+  // 解除提交中的 inert 状态之后再聚焦，避免读屏和键盘焦点被吞掉。
+  queueMicrotask(() => { if (panel.isConnected) focusHeading(panel.querySelector('.result-header')); });
 }
 
 load();

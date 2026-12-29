@@ -29,11 +29,15 @@ const collectionLabels = {
   }
 };
 
+const dateFormats = new Map();
 function stateLabel(item, locale = lang) {
   const labels = collectionLabels[locale];
   const time = item.state === 'scheduled' ? item.startsAt : item.state === 'open' ? item.endsAt : null;
   if (!time) return labels[item.state] || '';
-  const when = new Date(time).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
+  if (!dateFormats.has(locale)) {
+    dateFormats.set(locale, new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }));
+  }
+  const when = dateFormats.get(locale).format(new Date(time));
   return labels[item.state] + ' · ' + (item.state === 'scheduled' ? labels.starts : labels.ends) + ' ' + when;
 }
 
@@ -62,4 +66,43 @@ async function api(path, body, headers = {}) {
     });
   }
   return data;
+}
+
+// 搜索覆盖全部项目。只为当前页创建节点，刷新时保留页码，必要时回退到最后一页。
+function projectPager(list, pager, render) {
+  const size = 20;
+  let page = 0;
+  return {
+    reset() { page = 0; },
+    slice(items, revealId) {
+      if (revealId) {
+        const index = items.findIndex(item => item.id === revealId);
+        if (index >= 0) page = Math.floor(index / size);
+      }
+      const pages = Math.ceil(items.length / size);
+      page = Math.max(0, Math.min(page, pages - 1));
+      pager.replaceChildren();
+      pager.hidden = pages <= 1;
+      if (pages > 1) {
+        const [prev, next] = {
+          'zh-CN': ['上一页', '下一页'], 'zh-TW': ['上一頁', '下一頁'], en: ['Previous', 'Next']
+        }[document.documentElement.lang];
+        function button(label, delta) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = label;
+          btn.disabled = page + delta < 0 || page + delta >= pages;
+          btn.onclick = () => {
+            page += delta;
+            render();
+            list.focus({ preventScroll: true });
+            list.scrollIntoView({ block: 'start' });
+          };
+          return btn;
+        }
+        pager.append(button(prev, -1), (page + 1) + ' / ' + pages, button(next, 1));
+      }
+      return items.slice(page * size, (page + 1) * size);
+    }
+  };
 }

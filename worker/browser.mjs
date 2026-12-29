@@ -53,6 +53,7 @@ try {
   await admin.fill('.question-editor .form-group input', '意见');
   await admin.click('#saveItemBtn');
   await admin.click('.item-card .qr');
+  await admin.waitForSelector('#shareDialog[open]');
   const link = await admin.inputValue('#shareURL');
   assert.match(link, /^https:\/\/survey\.test\/survey\.html\?id=item_[a-z0-9]+&lang=zh-CN$/);
   await admin.click('#dismissShare');

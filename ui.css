@@ -1,0 +1,46 @@
+/* 共用的色彩、排版、焦点和翻页样式。仅使用本机字体。 */
+:root {
+  color-scheme: light;
+  --ink: #192f2b;
+  --muted: #566b66;
+  --line: #d3dfd9;
+  --canvas: #f4f7f4;
+  --paper: #fff;
+  --accent: #126451;
+  --strong: #094b3e;
+  --tint: #e6f4ed;
+  --vote: #a84329;
+  --peach: #fff0e8;
+  --error: #aa3028;
+  --shadow: 0 5px 18px #173d3010;
+  font: 100%/1.55 system-ui, "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  color: var(--ink);
+  background: var(--canvas);
+  accent-color: var(--accent);
+}
+*, *::before, *::after { box-sizing: border-box; }
+body, h1, h2, h3, p { margin: 0; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button, select, summary { cursor: pointer; }
+button:disabled { cursor: default; opacity: .58; }
+button, a { touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+[hidden] { display: none !important; }
+.brand { display: inline-flex; gap: 10px; align-items: center; font-weight: 700; letter-spacing: .01em; }
+.brand::before { content: ""; width: 32px; height: 32px; background: url(/favicon.svg) center / contain no-repeat; flex: none; }
+.locale { border: 1px solid var(--line); padding: 7px 10px; background: var(--paper); border-radius: 9px; font-size: 14px; }
+.page-nav {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
+  gap: 16px; padding-top: 18px; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--muted);
+}
+.page-nav button {
+  border-radius: 8px; border: 1px solid var(--line); background: var(--paper);
+  padding: 8px 14px; color: var(--accent); font-weight: 600;
+}
+.page-nav button:enabled:hover { background: var(--tint); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+@media (forced-colors: active) {
+  button[aria-pressed=true], [aria-checked=true] { outline: 2px solid Highlight; outline-offset: -4px; }
+}

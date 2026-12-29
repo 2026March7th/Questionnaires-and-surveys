@@ -53,7 +53,7 @@ async function fixture(t, initial, options) {
 test('公开页面、后台、404 与 API 返回类型正确，运行数据和源码不作为静态资源', async t => {
   const { base, request } = await fixture(t);
   for (const url of ['/', '/admin', '/admin/', '/admin/index.html', '/select.html', '/survey.html',
-    '/vote.html', '/client.js', '/participant.js', '/favicon.svg']) {
+    '/vote.html', '/client.js', '/participant.js', '/favicon.svg', '/ui.css', '/form.css']) {
     assert.equal((await fetch(base + url)).status, 200, url);
   }
   for (const url of ['/data.json', '/server.js', '/package.json', '/admin.js', '/missing/sub']) {

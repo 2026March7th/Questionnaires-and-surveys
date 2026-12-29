@@ -46,6 +46,12 @@ test('Worker • HTTPS、SQLite 持久化、并发限额、备份回滚与会话
   const admin = await mf.dispatchFetch('https://survey.test/admin/');
   assert.equal(admin.status, 200);
   assert.match(await admin.text(), /admin/i);
+  for (const name of ['ui.css', 'form.css']) {
+    const styles = await mf.dispatchFetch('https://survey.test/' + name);
+    assert.equal(styles.status, 200);
+    assert.match(styles.headers.get('content-type'), /^text\/css/);
+    assert.ok((await styles.text()).includes('var(--'));
+  }
   const qr = await mf.dispatchFetch('https://survey.test/qr.js');
   assert.equal(qr.status, 200);
   assert.match(await qr.text(), /var qrcode/);

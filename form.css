@@ -1,0 +1,113 @@
+body {
+  padding: clamp(22px, 6vh, 72px) 16px;
+  --active: var(--accent);
+  --active-dark: var(--strong);
+  --soft: var(--tint);
+}
+body.vote { --active: var(--vote); --active-dark: #85351f; --soft: var(--peach); accent-color: var(--vote); }
+.container, .modal {
+  width: min(100%, 680px); margin: 0 auto; padding: clamp(22px, 5vw, 42px);
+  background: var(--paper); box-shadow: var(--shadow); border: 1px solid var(--line);
+  border-radius: 20px; overflow-wrap: anywhere;
+}
+#loading { text-align: center; color: var(--muted); }
+.form-kind {
+  display: flex; align-items: center; gap: 9px; color: var(--active);
+  font-weight: 650; font-size: 14px; margin-bottom: 18px;
+}
+.form-kind svg { width: 24px; height: 24px; }
+h1 { font-size: clamp(24px, 4vw, 30px); line-height: 1.35; letter-spacing: -.015em; }
+.description {
+  font-size: 15px; line-height: 1.7; color: var(--muted);
+  white-space: pre-wrap; margin-top: 8px;
+}
+.description:empty { display: none; }
+.deadline { color: var(--active); margin-top: 8px; font-size: 13px; }
+.username-field { margin-top: 20px; }
+.username-field label, .pwd-gate label { display: block; color: var(--muted); font-size: 14px; margin-bottom: 6px; }
+input:not([type=checkbox]), textarea {
+  display: block; width: 100%; background: var(--paper); font-size: 16px;
+  border: 1px solid #b8c9c1; border-radius: 10px; padding: 11px 14px;
+}
+input::placeholder, textarea::placeholder { color: var(--muted); }
+textarea { min-height: 124px; resize: vertical; }
+input.other-input:not(.show) { display: none; }
+.other-input { margin-top: 10px; }
+.progress-bar { height: 6px; background: #e5eee9; border-radius: 8px; margin: 25px 0; }
+.progress-fill { height: 100%; background: var(--active); border-radius: inherit; }
+.question-num { color: var(--active); font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+.question-text, .vote-item-text, .result-header { font-size: 19px; font-weight: 650; line-height: 1.5; scroll-margin: 28px; }
+.question-required, .vote-item-required { color: var(--error); margin-left: 4px; }
+.question-hint { color: var(--muted); font-size: 14px; margin-top: 4px; }
+.options, .candidates, .text-input { margin-top: 18px; }
+.options, .candidates { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+.vote-item, .result-item { border-top: 1px solid var(--line); padding-top: 22px; margin-top: 24px; }
+.vote-item-header { display: flex; gap: 10px; align-items: baseline; }
+.vote-item-num {
+  color: var(--active); background: var(--soft); line-height: 26px; font-weight: 650;
+  font-size: 15px; min-width: 26px; text-align: center; border-radius: 8px; flex: none;
+}
+.option, .candidate {
+  display: flex; align-items: center; gap: 13px; padding: 13px 16px;
+  color: var(--ink); background: var(--paper); border: 1px solid var(--line);
+  text-align: left; line-height: 1.5; border-radius: 11px; overflow-wrap: anywhere;
+}
+.option span, .candidate span { min-width: 0; white-space: pre-wrap; }
+.selected { background: var(--soft); border-color: var(--active); color: var(--active-dark); }
+.radio, .check { flex: none; width: 19px; height: 19px; border: 1.5px solid #82978f; border-radius: 50%; }
+.check { border-radius: 5px; }
+.selected .radio, .selected .check { border-color: var(--active); background: var(--active); }
+.selected .radio { box-shadow: inset 0 0 0 3px var(--paper); }
+.selected .check::after {
+  content: ""; display: block; box-sizing: content-box;
+  width: 5px; height: 9px; border: solid white; border-width: 0 2px 2px 0;
+  margin: 1px auto; transform: rotate(45deg);
+}
+.actions, .result-actions { display: flex; gap: 12px; align-items: center; margin-top: 26px; flex-wrap: wrap; }
+.btn { min-height: 46px; border: 1px solid transparent; padding: 10px 22px; border-radius: 10px; font-size: 15px; font-weight: 600; }
+.btn-primary { background: var(--active); color: white; }
+.btn-secondary { background: var(--paper); color: var(--active); border-color: var(--line); }
+#btnNext { margin-left: auto; }
+#voteActions .btn-primary { flex: 1; }
+.remember { border-top: 1px solid var(--line); padding-top: 18px; margin-top: 24px; color: var(--muted); font-size: 13px; }
+.remember label { display: inline-flex; align-items: start; gap: 8px; cursor: pointer; }
+.remember input { width: 16px; height: 16px; margin: 2px 0; flex: none; }
+#progressNote { display: block; color: var(--active); padding-left: 24px; }
+.error:not(.modal-icon) { display: none; }
+.error.show { display: block; margin-top: 12px; color: var(--error); font-size: 14px; }
+#pwdGate, .modal { max-width: 440px; }
+.pwd-gate h1 { margin-bottom: 20px; font-size: 23px; }
+#pwdGateBtn { width: 100%; margin-top: 18px; }
+.modal-overlay { display: none; }
+.modal-overlay.show { display: block; text-align: center; }
+.modal-icon {
+  display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%;
+  background: #fff1de; color: #874514; font-size: 28px; margin: 0 auto 18px; font-weight: 650;
+}
+.modal-icon.success { background: var(--tint); color: var(--accent); }
+.modal p { font-size: 18px; font-weight: 600; }
+.modal .countdown { font-size: 14px; color: var(--muted); margin: 10px 0 0; font-weight: 400; }
+.result-header { margin-top: 28px; color: var(--active); }
+.result-item-title { margin: 0; font-weight: 600; font-size: 17px; }
+.bar-wrap { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: end; margin: 16px 0; font-size: 15px; }
+.bar-numbers { font-size: 14px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.bar-count { color: var(--ink); font-weight: 600; margin-right: 9px; }
+.bar-bg { grid-column: 1 / -1; border-radius: 4px; height: 9px; background: #f3edea; }
+.bar-fill { border-radius: inherit; height: 100%; background: #bc5739; }
+.result-total { font-size: 14px; color: var(--muted); margin-top: 20px; }
+@media (hover: hover) {
+  .option:hover, .candidate:hover { border-color: var(--active); }
+  .btn-primary:hover { background: var(--active-dark); }
+  .btn-secondary:hover { background: var(--soft); }
+}
+@media (max-width: 520px) {
+  body { padding: 14px 10px; }
+  .container, .modal { border-radius: 16px; padding: 22px 18px; }
+  .form-kind { margin-bottom: 12px; }
+  .progress-bar { margin: 20px 0; }
+  .question-text, .vote-item-text { font-size: 18px; }
+  .option, .candidate { padding: 12px; }
+  .btn { padding: 10px 15px; }
+  .actions, .result-actions { gap: 9px; }
+  #voteActions .btn, .result-actions .btn { flex: 1 1 auto; }
+}

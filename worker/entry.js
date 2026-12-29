@@ -11,7 +11,7 @@ const headers = {
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'same-origin'
 };
-const types = { html: 'text/html', js: 'text/javascript', txt: 'text/plain', svg: 'image/svg+xml' };
+const types = { html: 'text/html', css: 'text/css', js: 'text/javascript', txt: 'text/plain', svg: 'image/svg+xml' };
 
 // 一个后台管理的整套问卷共用一个配置版本和备份事务。每套独立安装使用自己的持久对象。
 export class SurveyWorkspace extends DurableObject {

@@ -5,170 +5,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <title>投票</title>
-<style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body {
-    font-family: 'Google Sans', 'Roboto', Arial, 'Microsoft YaHei', sans-serif;
-    background: #fef7f5;
-    min-height: 100vh;
-    display: flex; flex-direction: column;
-    align-items: center; justify-content: center;
-  }
-  .container {
-    width: 100%; max-width: 640px;
-    padding: 40px 40px 32px;
-    background: #fff;
-    border: 1px solid #fce8e6; border-radius: 12px;
-    margin: 20px;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
-  }
-  .logo { text-align: center; margin-bottom: 20px; }
-  .logo svg { width: 48px; height: 48px; }
-  .vote-title { font-size: 20px; font-weight: 500; color: #202124; text-align: center; margin-bottom: 4px; }
-  .vote-desc { font-size: 14px; color: #5f6368; text-align: center; margin-bottom: 24px; }
-  .vote-item { margin-bottom: 24px; padding: 20px; background: #fafafa; border-radius: 12px; border: 1px solid #f1f3f4; }
-  .vote-item-header { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
-  .vote-item-num { width: 28px; height: 28px; background: #ea4335; color: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 500; flex-shrink: 0; }
-  .vote-item-text { font-size: 15px; font-weight: 500; color: #202124; }
-  .vote-item-required { color: #d93025; margin-left: 2px; }
-  .candidates { display: flex; flex-direction: column; gap: 6px; }
-  .candidate {
-    display: flex; align-items: center; padding: 12px 16px;
-    border-radius: 8px; cursor: pointer; transition: all 0.15s;
-    border: 1px solid #dadce0; background: #fff;
-    width: 100%; text-align: left; font-size: 14px;
-    color: #202124; font-family: inherit;
-  }
-  .candidate:hover { background: #fff; border-color: #ea4335; box-shadow: 0 1px 4px rgba(234,67,53,0.12); }
-  .candidate.selected { background: #fce8e6; border-color: #ea4335; }
-  .candidate .radio, .candidate .check {
-    width: 18px; height: 18px; border: 2px solid #5f6368;
-    margin-right: 12px; flex-shrink: 0;
-    display: flex; align-items: center; justify-content: center;
-  }
-  .candidate .radio { border-radius: 50%; }
-  .candidate .check { border-radius: 2px; }
-  .candidate.selected .radio { border-color: #ea4335; }
-  .candidate.selected .check { border-color: #ea4335; background: #ea4335; }
-  .candidate.selected .radio::after {
-    content: ''; width: 8px; height: 8px;
-    background: #ea4335; border-radius: 50%;
-  }
-  .candidate.selected .check::after {
-    content: ''; width: 14px; height: 14px;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z'/%3E%3C/svg%3E") center/contain no-repeat;
-  }
-  .other-input {
-    width: 100%; padding: 8px 12px; border: 1px solid #dadce0;
-    border-radius: 6px; font-size: 13px; font-family: inherit;
-    outline: none; margin-top: 6px; display: none;
-  }
-  .other-input.show { display: block; }
-  .other-input:focus { border-color: #ea4335; }
-  .actions { display: flex; justify-content: center; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
-  .btn {
-    padding: 10px 28px; border-radius: 4px; font-size: 14px;
-    font-weight: 500; cursor: pointer; font-family: inherit;
-    transition: background 0.15s; border: none;
-  }
-  .btn-primary { background: #ea4335; color: #fff; }
-  .btn-primary:hover { background: #d33426; }
-  .btn-primary:disabled { background: #f5a9a3; cursor: not-allowed; }
-  .btn-secondary { background: #fff; color: #ea4335; border: 1px solid #dadce0; }
-  .btn-secondary:hover { background: #fef7f5; }
-  .error { color: #d93025; font-size: 13px; margin-top: 8px; display: none; text-align: center; }
-  .error.show { display: block; }
-  .result-header { font-size: 18px; font-weight: 500; color: #202124; text-align: center; margin-bottom: 24px; }
-  .result-item { margin-bottom: 24px; padding: 20px; background: #fafafa; border-radius: 12px; border: 1px solid #f1f3f4; }
-  .result-item-title { font-size: 15px; font-weight: 500; color: #202124; margin-bottom: 14px; }
-  .bar-wrap { display: flex; align-items: center; margin-bottom: 8px; gap: 10px; }
-  .bar-label { width: 120px; font-size: 13px; color: #202124; text-align: right; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .bar-bg { flex: 1; height: 28px; background: #f1f3f4; border-radius: 6px; overflow: hidden; position: relative; }
-  .bar-fill { height: 100%; border-radius: 6px; transition: width 0.8s ease; min-width: 2px; display: flex; align-items: center; padding-left: 8px; }
-  .bar-fill-text { font-size: 11px; color: #fff; font-weight: 500; white-space: nowrap; }
-  .bar-count { width: 60px; font-size: 13px; color: #5f6368; flex-shrink: 0; }
-  .result-total { font-size: 13px; color: #9aa0a6; margin-top: 16px; text-align: center; }
-  .result-actions { display: flex; justify-content: center; gap: 12px; margin-top: 20px; }
-  .bar-0 { background: #ea4335; }
-  .bar-1 { background: #4285f4; }
-  .bar-2 { background: #34a853; }
-  .bar-3 { background: #fbbc04; }
-  .bar-4 { background: #ff6d01; }
-  .bar-5 { background: #46bdc6; }
-  .bar-6 { background: #7b1fa2; }
-  .bar-7 { background: #c2185b; }
-  .bar-8 { background: #00796b; }
-  .bar-9 { background: #5c6bc0; }
-  .username-field { margin-bottom: 20px; }
-  .username-field label { display: block; font-size: 13px; color: #5f6368; margin-bottom: 4px; }
-  .username-field input { width: 100%; padding: 10px 14px; border: 1px solid #dadce0; border-radius: 8px; font-size: 14px; font-family: inherit; outline: none; }
-  .username-field input:focus { border-color: #ea4335; box-shadow: 0 0 0 2px rgba(234,67,53,0.2); }
-  .pwd-gate { text-align: center; }
-  .pwd-gate h3 { font-size: 18px; font-weight: 400; color: #202124; margin-bottom: 16px; }
-  .pwd-gate input { width: 100%; padding: 10px 14px; border: 1px solid #dadce0; border-radius: 8px; font-size: 14px; font-family: inherit; outline: none; margin-bottom: 12px; }
-  .pwd-gate input:focus { border-color: #ea4335; box-shadow: 0 0 0 2px rgba(234,67,53,0.2); }
-  .pwd-gate .btn { width: 100%; }
-  .modal-overlay {
-    display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-    background: rgba(0,0,0,0.5); z-index: 1000;
-    align-items: center; justify-content: center;
-  }
-  .modal-overlay.show { display: flex; }
-  .modal {
-    background: #fff; border-radius: 8px; padding: 32px;
-    max-width: 500px; width: 90%; text-align: center;
-    box-shadow: 0 4px 24px rgba(0,0,0,0.2);
-  }
-  .modal-icon { width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 32px; }
-  .modal-icon.success { background: #e6f4ea; color: #34a853; }
-  .modal-icon.error { background: #fce8e6; color: #ea4335; }
-  .modal p { font-size: 14px; color: #5f6368; line-height: 1.5; }
-  .modal .countdown { font-size: 13px; color: #ea4335; margin-top: 12px; }
-  @media (max-width: 480px) {
-    .container { padding: 24px 16px; margin: 10px; }
-    .bar-label { width: 80px; }
-  }
-  .container { width: calc(100% - 24px); overflow-wrap: anywhere; }
-  .actions, .result-actions { flex-wrap: wrap; gap: 8px; }
-  .btn:disabled { cursor: wait; }
-  button span { overflow-wrap: anywhere; min-width: 0; }
-  .bar-fill { min-width: 0; padding: 0; }
-  .bar-fill-text { padding-left: 4px; }
-  .question-hint { color:#5f6368; font-size:13px; margin:0 0 10px 34px; }
-  .remember { margin:18px 0 0; padding-top:12px; border-top:1px solid #e8eaed; font-size:12px; line-height:1.6; color:#5f6368; text-align:left; }
-  .remember label { display:flex; gap:8px; align-items:flex-start; cursor:pointer; }
-  .remember input { width:15px; height:15px; flex:none; margin-top:2px; }
-  #progressNote:not(:empty) { display:block; margin:4px 0 0 23px; color:#1b674c; }
-</style>
+<link rel="stylesheet" href="/ui.css">
+<link rel="stylesheet" href="/form.css">
 </head>
-<body>
+<body class="vote">
 
 <!-- 密码门禁 -->
 <div class="container" id="pwdGate" style="display:none">
-  <div class="logo">
-    <svg viewBox="0 0 75 75" xmlns="http://www.w3.org/2000/svg" width="48" height="48">
-      <circle cx="37.5" cy="37.5" r="37.5" fill="#ea4335"/>
-      <text x="37.5" y="48" text-anchor="middle" fill="white" font-size="28" font-family="Arial,sans-serif">V</text>
-    </svg>
-  </div>
+  <div class="form-kind"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16l2 5v7H2v-7zM2 14h20M8 10V3h8v7M10 6h4"/></svg><span>投票</span></div>
   <div class="pwd-gate">
-    <h3 id="pwdGateTitle">此投票需要密码</h3>
+    <h1 id="pwdGateTitle">此投票需要密码</h1>
     <input type="password" id="pwdGateInput" placeholder="请输入访问密码" onkeydown="if(event.key==='Enter')checkPwd()">
-    <div class="error" id="pwdGateError"></div>
+    <div class="error" id="pwdGateError" role="alert"></div>
     <button class="btn btn-primary" onclick="checkPwd()" id="pwdGateBtn">验证</button>
   </div>
 </div>
 
 <!-- 投票主体 -->
 <div class="container" id="voteContainer" style="display:none">
-  <div class="logo">
-    <svg viewBox="0 0 75 75" xmlns="http://www.w3.org/2000/svg" width="48" height="48">
-      <circle cx="37.5" cy="37.5" r="37.5" fill="#ea4335"/>
-      <text x="37.5" y="48" text-anchor="middle" fill="white" font-size="28" font-family="Arial,sans-serif">V</text>
-    </svg>
-  </div>
-  <div class="vote-title" id="voteTitle"></div>
-  <div class="vote-desc" id="voteDesc"></div>
+  <div class="form-kind"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16l2 5v7H2v-7zM2 14h20M8 10V3h8v7M10 6h4"/></svg><span>投票</span></div>
+  <h1 class="vote-title" id="voteTitle"></h1>
+  <div class="description vote-desc" id="voteDesc"></div>
   <div class="username-field" id="usernameField" style="display:none">
     <label for="usernameInput">请输入您的用户名</label>
     <input type="text" id="usernameInput" maxlength="128" placeholder="用户名（必填）">
@@ -185,7 +42,7 @@
 </div>
 
 <div class="modal-overlay" id="modalOverlay">
-  <div class="modal" id="modal"></div>
+  <div class="modal" role="status" id="modal" tabindex="-1"></div>
 </div>
 
 <p id="loading" role="status"></p>

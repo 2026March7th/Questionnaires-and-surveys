@@ -3,134 +3,141 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<title>选择语言 / Select Language</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/ui.css">
+<title>选择语言 / Select language</title>
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body {
-    font-family: 'Google Sans', 'Roboto', Arial, 'Microsoft YaHei', sans-serif;
-    background: #fff;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
+  body { min-height: 100vh; min-height: 100svh; display: grid; place-items: center; padding: clamp(16px, 4vw, 52px); }
+  main {
+    display: grid; grid-template-columns: 44% 1fr; width: min(100%, 880px);
+    background: var(--paper); border: 1px solid var(--line); border-radius: 24px; overflow: hidden;
+    box-shadow: 0 12px 38px #234d3f0c;
   }
-  .container {
-    width: 100%;
-    max-width: 450px;
-    padding: 48px 40px 36px;
-    border: 1px solid #dadce0;
-    border-radius: 8px;
-    text-align: center;
+  header {
+    background: #deefe5; color: var(--strong); display: flex; flex-direction: column;
+    justify-content: space-between; padding: 38px 30px 50px;
   }
-  .logo { margin-bottom: 16px; }
-  .logo svg { width: 75px; height: 75px; }
-  .title {
-    font-size: 24px; font-weight: 400; color: #202124;
-    margin-bottom: 8px; line-height: 1.3333;
+  .brand { font-size: 19px; margin-left: 8px; }
+  .drawing { display: block; width: 100%; margin: auto; }
+  form { padding: clamp(32px, 5vw, 62px); }
+  h1 { font-size: clamp(26px, 3vw, 32px); line-height: 1.3; letter-spacing: -.025em; }
+  #subtitle { font-size: 15px; color: var(--muted); margin-top: 6px; }
+  .languages { display: grid; gap: 10px; margin: 30px 0; }
+  label {
+    display: flex; align-items: center; gap: 14px; cursor: pointer; border: 1px solid var(--line);
+    border-radius: 12px; padding: 13px 18px; line-height: 1.4; font-size: 16px; font-weight: 600;
   }
-  .subtitle {
-    font-size: 16px; font-weight: 400; color: #202124;
-    margin-bottom: 32px; line-height: 1.5;
+  label:has(:checked) { color: var(--strong); background: var(--tint); border-color: var(--accent); }
+  label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
+  input { width: 19px; height: 19px; margin: 0; cursor: pointer; }
+  small { display: block; font-size: 13px; font-weight: 400; margin-top: 2px; color: var(--muted); }
+  button {
+    display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%;
+    padding: 13px; background: var(--accent); color: white; font-weight: 600; border: none; border-radius: 11px;
   }
-  .lang-options {
-    display: flex; flex-direction: column; gap: 2px; margin-bottom: 40px;
+  @media (hover: hover) {
+    label:hover { border-color: var(--accent); }
+    button:hover { background: var(--strong); }
   }
-  .lang-option {
-    display: flex; align-items: center; padding: 12px 16px;
-    border-radius: 8px; cursor: pointer; transition: background 0.15s;
-    border: none; background: none; width: 100%; text-align: left;
-    font-size: 14px; color: #202124; font-family: inherit;
+  @media (max-width: 700px) {
+    main { max-width: 450px; grid-template-columns: 1fr; border-radius: 18px; }
+    header { flex-direction: row; align-items: center; padding: 6px 16px 6px 24px; gap: 4px; }
+    .brand { margin: 0; font-size: 16px; }
+    .drawing { width: 38%; max-width: 140px; margin: 0; flex: none; }
+    form { padding: 26px 22px; }
+    .languages { margin: 22px 0; }
+    label { padding: 11px 14px; }
   }
-  .lang-option:hover { background: #f1f3f4; }
-  .lang-option.selected { background: #e8f0fe; }
-  .lang-option .radio {
-    width: 20px; height: 20px; border: 2px solid #5f6368;
-    border-radius: 50%; margin-right: 16px; flex-shrink: 0;
-    display: flex; align-items: center; justify-content: center;
+  @media (max-height: 620px) and (max-width: 700px) {
+    header { padding: 14px 22px; }
+    .drawing { display: none; }
   }
-  .lang-option.selected .radio { border-color: #1a73e8; }
-  .lang-option.selected .radio::after {
-    content: ''; width: 10px; height: 10px;
-    background: #1a73e8; border-radius: 50%;
-  }
-  .lang-option .label { display: flex; flex-direction: column; }
-  .lang-option .native { font-size: 14px; color: #202124; }
-  .lang-option .english { font-size: 12px; color: #5f6368; }
-  .actions { display: flex; justify-content: flex-end; }
-  .btn-confirm {
-    background: #1a73e8; color: #fff; border: none;
-    padding: 10px 24px; border-radius: 4px; font-size: 14px;
-    font-weight: 500; cursor: pointer; font-family: inherit;
-    transition: background 0.15s, box-shadow 0.15s; letter-spacing: 0.25px;
-  }
-  .btn-confirm:hover { background: #1669d0; box-shadow: 0 1px 3px rgba(0,0,0,0.15); }
-  .btn-confirm:active { background: #1557b0; }
 </style>
 </head>
 <body>
-<div class="container">
-  <div class="logo">
-    <svg viewBox="0 0 75 75" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" style="stop-color:#4285f4"/>
-          <stop offset="100%" style="stop-color:#34a853"/>
-        </linearGradient>
-      </defs>
-      <circle cx="37.5" cy="37.5" r="37.5" fill="url(#g)"/>
-      <text x="37.5" y="48" text-anchor="middle" fill="white" font-size="32" font-family="Arial,sans-serif">?</text>
+<main>
+  <header>
+    <div class="brand" id="brand">问卷与投票</div>
+    <svg class="drawing" viewBox="0 0 330 300" fill="none" stroke="#163f37" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" aria-hidden="true">
+      <circle cx="168" cy="151" r="119" fill="#c7e5d6" stroke="none"/>
+      <path d="M77 218C13 239 4 173 39 168c22-3 4 39-11 3M246 90c50-37 65-2 48 11" stroke-dasharray="5 8" stroke-width="2"/>
+      <g transform="rotate(12 179 146)">
+        <rect x="104" y="49" width="144" height="195" rx="12" fill="#539b81"/>
+        <path d="M133 74h85m-85 14h48" stroke="#fffdf5"/>
+      </g>
+      <g transform="rotate(-10 157 149)">
+        <rect x="78" y="54" width="151" height="201" rx="12" fill="#183f38"/>
+        <rect x="73" y="48" width="151" height="201" rx="12" fill="#fffef7"/>
+        <path d="M100 86h81" stroke-width="8"/>
+        <path d="M100 101h51" stroke="#79a99a" stroke-width="4"/>
+        <g stroke-width="2.5">
+          <rect x="97" y="125" width="18" height="18" rx="4" fill="#efb660"/>
+          <rect x="97" y="162" width="18" height="18" rx="4" fill="#efb660"/>
+          <rect x="97" y="199" width="18" height="18" rx="4"/>
+          <path d="m102 132 5 5 13-15m-18 48 5 5 13-15" stroke-width="3.5"/>
+          <path d="M131 132h64m-64 37h48m-48 37h60" stroke-width="4"/>
+          <path d="M131 143h42m-42 37h36m-36 37h46" stroke="#9fbfb2"/>
+        </g>
+      </g>
+      <g transform="rotate(37 244 177)">
+        <rect x="231" y="99" width="25" height="130" rx="6" fill="#ffb85f"/>
+        <path d="M231 110v-8a8 8 0 0 1 8-8h9a8 8 0 0 1 8 8v8z" fill="#f08b6f"/>
+        <path d="M231 110h25v11h-25z" fill="#fffef7"/>
+        <path d="M243 122v100" stroke="#c87721" stroke-width="2"/>
+        <path d="m231 225 13 30 12-30z" fill="#fff3da"/>
+        <path d="m240 246 4 9 4-9z" fill="#163f37"/>
+      </g>
+      <path d="M42 83 27 76m25-5L41 52m229 172 12 7m-22 4 7 14"/>
+      <circle cx="247" cy="44" r="20" fill="#ffbc6d"/>
+      <path d="m238 43 7 7 12-14" stroke-width="4"/>
     </svg>
-  </div>
-  <div class="title" id="title">选择您所使用的语言以继续使用此页面</div>
-  <div class="subtitle" id="subtitle">Select your language to continue</div>
-
-  <div class="lang-options" id="langOptions">
-    <button class="lang-option" data-lang="en" onclick="selectLang('en', this)">
-      <div class="radio"></div>
-      <div class="label">
-        <span class="native">English</span>
-        <span class="english">English</span>
-      </div>
+  </header>
+  <form action="/select.html" method="get">
+    <h1 id="title">选择语言</h1>
+    <p id="subtitle" lang="en">Select your language</p>
+    <div class="languages" role="radiogroup" aria-labelledby="title">
+      <label data-lang="zh-CN">
+        <input type="radio" name="lang" value="zh-CN" checked>
+        <span lang="zh-CN">简体中文<small lang="en">Simplified Chinese</small></span>
+      </label>
+      <label data-lang="zh-TW">
+        <input type="radio" name="lang" value="zh-TW">
+        <span lang="zh-TW">繁體中文<small lang="en">Traditional Chinese</small></span>
+      </label>
+      <label data-lang="en">
+        <input type="radio" name="lang" value="en">
+        <span lang="en">English<small lang="zh-CN">英语</small></span>
+      </label>
+    </div>
+    <button id="btnConfirm"><span id="continueLabel">继续</span>
+      <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg>
     </button>
-    <button class="lang-option selected" data-lang="zh-CN" onclick="selectLang('zh-CN', this)">
-      <div class="radio"></div>
-      <div class="label">
-        <span class="native">简体中文</span>
-        <span class="english">Simplified Chinese</span>
-      </div>
-    </button>
-    <button class="lang-option" data-lang="zh-TW" onclick="selectLang('zh-TW', this)">
-      <div class="radio"></div>
-      <div class="label">
-        <span class="native">繁體中文</span>
-        <span class="english">Traditional Chinese</span>
-      </div>
-    </button>
-  </div>
-
-  <div class="actions">
-    <button class="btn-confirm" id="btnConfirm" onclick="confirmLang()">确认</button>
-  </div>
-</div>
-
-<script src="/client.js"></script>
+  </form>
+</main>
 <script>
-var selectedLang = 'zh-CN';
-function selectLang(lang, el) {
-  selectedLang = lang;
-  document.documentElement.lang = lang;
-  $('btnConfirm').textContent = { 'zh-CN': '确认', 'zh-TW': '確認', en: 'Continue' }[lang];
-  $('title').textContent = { 'zh-CN': '选择您所使用的语言以继续使用此页面', 'zh-TW': '選擇您所使用的語言以繼續使用此頁面', en: 'Select your language to continue' }[lang];
-  $('subtitle').textContent = lang === 'en' ? '请选择语言' : 'Select your language to continue';
-  document.querySelectorAll('.lang-option').forEach(function(o) { o.classList.remove('selected'); });
-  el.classList.add('selected');
+const form = document.querySelector('form');
+const languages = {
+  'zh-CN': ['问卷与投票', '选择语言', '继续'],
+  'zh-TW': ['問卷與投票', '選擇語言', '繼續'],
+  en: ['Surveys & polls', 'Choose a language', 'Continue']
+};
+function updateLanguage() {
+  const language = form.elements.lang.value;
+  const [brand, title, next] = languages[language];
+  document.documentElement.lang = language;
+  document.title = title + ' · ' + brand;
+  document.getElementById('brand').textContent = brand;
+  document.getElementById('title').textContent = title;
+  document.getElementById('continueLabel').textContent = next;
+  const subtitle = document.getElementById('subtitle');
+  subtitle.lang = language === 'en' ? 'zh-CN' : 'en';
+  subtitle.textContent = language === 'en' ? '选择语言' : 'Select your language';
 }
-function confirmLang() {
-  window.location.href = 'select.html?lang=' + selectedLang;
-}
-selectLang(lang, document.querySelector('[data-lang="' + lang + '"]'));
+const requested = new URLSearchParams(location.search).get('lang');
+if (Object.hasOwn(languages, requested)) form.elements.lang.value = requested;
+form.onchange = updateLanguage;
+window.addEventListener('pageshow', updateLanguage);
+updateLanguage();
 </script>
 </body>
 </html>

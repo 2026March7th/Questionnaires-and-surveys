@@ -76,6 +76,7 @@ runBrowser(async ({ context, read, baseURL }) => {
   const link = await admin.evaluate(() => navigator.clipboard.readText());
   assert.equal(link, baseURL + '/survey.html?id=poll&lang=zh-CN');
   await admin.click('.item-card .qr');
+  await admin.waitForSelector('#shareDialog[open]');
   const { png, pixels, size } = await admin.locator('#shareImage').evaluate(canvas => {
     const image = document.createElement('canvas');
     const size = image.width = image.height = canvas.width / 3;

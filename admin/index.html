@@ -5,195 +5,235 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <title>管理面板</title>
+<link rel="stylesheet" href="/ui.css">
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{font-family:'Google Sans','Roboto',Arial,'Microsoft YaHei',sans-serif;background:#f8f9fa;color:#202124;min-height:100vh}
-.header{background:#fff;border-bottom:1px solid #dadce0;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10}
-.header h1{font-size:18px;font-weight:500}
+*{margin:0;padding:0}
+body{min-height:100vh;font-size:15px}
+body.dialog-open{overflow:hidden}
+.header{background:var(--paper);border-bottom:1px solid var(--line);padding:15px max(24px,calc((100vw - 1096px) / 2));display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10}
+.header h1{font-size:19px;color:var(--strong)}
 .header-actions{display:flex;align-items:center;gap:8px}
-.header select{padding:6px 10px;border:1px solid #dadce0;border-radius:4px;font-size:12px;font-family:inherit;outline:none}
-.header select:focus{border-color:#1a73e8}
-.btn{padding:7px 14px;border-radius:4px;font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;border:1px solid #dadce0;background:#fff;color:#5f6368;transition:background .15s}
-.btn:hover{background:#f1f3f4}
-.btn-primary{background:#1a73e8;color:#fff;border-color:#1a73e8}
-.btn-primary:hover{background:#1669d0}
-.btn-danger{color:#d93025;border-color:#d93025}
-.btn-danger:hover{background:#fce8e6}
-.btn-sm{padding:4px 10px;font-size:12px}
-.content{max-width:1120px;margin:20px auto;padding:0 24px}
-.section{background:#fff;border:1px solid #dadce0;border-radius:8px;padding:20px;margin-bottom:16px}
-.section-title{font-size:16px;font-weight:500;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
-.form-group{margin-bottom:12px}
-.form-group label{display:block;font-size:13px;color:#5f6368;margin-bottom:4px;font-weight:500}
-.form-group input,.form-group textarea,.form-group select{width:100%;padding:8px 12px;border:1px solid #dadce0;border-radius:4px;font-size:14px;font-family:inherit;outline:none}
-.form-group input:focus,.form-group textarea:focus,.form-group select:focus{border-color:#1a73e8;box-shadow:0 0 0 2px rgba(26,115,232,.15)}
-.form-group textarea{resize:vertical;min-height:60px}
-.toggle{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
-.toggle-switch{width:40px;height:22px;background:#dadce0;border-radius:11px;position:relative;transition:background .2s;flex-shrink:0}
-.toggle-switch.on{background:#1a73e8}
-.toggle-switch::after{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;background:#fff;border-radius:50%;transition:left .2s}
-.toggle-switch.on::after{left:20px}
-.toggle-label{font-size:14px;color:#202124}
-.toggle-hint{font-size:11px;color:#d93025;margin-top:4px;margin-left:48px;display:none}
+.btn{padding:9px 16px;border-radius:8px;font-size:14px;font-weight:550;cursor:pointer;border:1px solid var(--line);background:var(--paper);color:var(--muted);line-height:1.4}
+.btn:hover{background:var(--canvas)}
+.btn-primary{background:var(--accent);color:white;border-color:var(--accent)}
+.btn-primary:hover{background:var(--strong)}
+.btn-danger{color:var(--error);border-color:#eed4d0}
+.btn-danger:hover{background:#fff2ef}
+.btn-sm{padding:7px 11px;font-size:13px}
+.btn[data-i18n=newVote]{background:var(--vote);border-color:var(--vote)}
+.btn[data-i18n=newVote]:hover{background:#88351e}
+.content{max-width:1144px;margin:26px auto;padding:0 24px}
+.section{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:24px;margin-bottom:20px;box-shadow:var(--shadow)}
+.section-title{font-size:19px;font-weight:650;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between}
+.form-group{margin-bottom:14px;min-width:0}
+.form-group label{display:block;font-size:14px;color:var(--muted);margin-bottom:6px;font-weight:550}
+.form-group input,.form-group textarea,.form-group select,.question-editor select,.login-page input,.confirm-box input,.search-box input{
+  width:100%;min-width:0;padding:10px 12px;border:1px solid #b8c9c1;border-radius:9px;
+  font-size:15px;line-height:1.45;background:var(--paper)
+}
+.form-group textarea{resize:vertical;min-height:72px}
+.toggle{display:flex;align-items:center;gap:10px;user-select:none;background:none;border:none;text-align:left;min-height:32px}
+.toggle-switch{width:40px;height:23px;background:#81958f;border-radius:12px;position:relative;flex-shrink:0}
+.toggle-switch.on{background:var(--accent)}
+.toggle-switch::after{content:'';position:absolute;top:3px;left:3px;width:17px;height:17px;background:white;border-radius:50%;transition:transform .14s ease-out}
+.toggle-switch.on::after{transform:translateX(17px)}
+.toggle-label{font-size:14px;color:var(--ink)}
+.toggle-hint{font-size:13px;color:var(--error);margin-top:4px;margin-left:50px;display:none}
 .toggle-hint.show{display:block}
-.toggle.toggle-locked{cursor:not-allowed;opacity:.55;pointer-events:none}
-.toggle.toggle-locked .toggle-switch{background:#c4c7cc}
-.toggle.toggle-locked .toggle-switch.on{background:#8ab4f8}
-.question-editor{border:1px solid #e8eaed;border-radius:8px;padding:14px;margin-bottom:10px;background:#fafafa}
-.question-editor .qe-header{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
-.question-editor .qe-header .qe-num{font-size:12px;color:#5f6368;font-weight:500}
-.option-row{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+#dupHint{color:var(--muted)}
+.toggle.toggle-locked{cursor:not-allowed;opacity:.65}
+.question-editor{border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px;background:#f8faf8}
+.question-editor .qe-header{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.question-editor .qe-header .qe-num{font-size:14px;color:var(--accent);font-weight:650}
+.question-editor .qe-header select{font-size:14px;padding:6px 8px}
+.option-row{display:flex;align-items:center;gap:6px;margin-bottom:7px}
 .option-row input{flex:1}
-.option-row .btn-del{color:#d93025;cursor:pointer;font-size:16px;padding:0 4px;background:none;border:none}
-.item-card{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border:1px solid #e8eaed;border-radius:8px;margin-bottom:8px;transition:background .15s}
-.item-card:hover{background:#f8f9fa}
+.option-row .btn-del,.qe-header .btn-del{color:var(--error);cursor:pointer;font-size:16px;padding:4px 8px;background:none;border:none;min-height:34px;min-width:34px}
+#itemsList{scroll-margin-top:90px}
+.item-card{display:flex;align-items:center;justify-content:space-between;padding:20px 2px;border-top:1px solid var(--line);scroll-margin:100px 0 24px}
+.item-card:last-child{padding-bottom:4px}
 .item-card .item-info{flex:1}
-.item-card .item-name{font-size:15px;font-weight:600;color:#202124;line-height:1.6}
-.item-card .item-meta{font-size:12px;color:#5f6368;margin-top:4px;line-height:1.65}
-.item-card .item-badge{font-size:11px;padding:2px 8px;border-radius:10px;margin-left:8px}
-.item-badge.survey{background:#e8f0fe;color:#1a73e8}
-.item-badge.vote{background:#fce8e6;color:#ea4335}
-.item-card .item-actions{display:flex;gap:4px;flex-shrink:0}
-.result-card{background:#fff;border:1px solid #e8eaed;border-radius:8px;padding:12px 16px;margin-bottom:8px}
-.result-header{display:flex;justify-content:space-between;font-size:12px;color:#5f6368;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #f1f3f4;flex-wrap:wrap;gap:4px}
-.answer-row{font-size:13px;padding:3px 0;color:#202124;display:flex;gap:6px}
-.a-label{color:#5f6368;white-space:nowrap}
-.empty{text-align:center;padding:40px;color:#5f6368;font-size:14px}
+.item-card .item-name{font-size:17px;font-weight:650;line-height:1.65}
+.item-card .item-meta{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.65}
+.item-card .item-badge{font-size:12px;padding:3px 8px;border-radius:6px;margin-left:9px;display:inline-block;vertical-align:middle}
+.item-badge.survey{background:var(--tint);color:var(--accent)}
+.item-badge.vote{background:var(--peach);color:var(--vote)}
+.item-card .item-actions{display:flex;gap:6px;flex-shrink:0}
+.result-card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin-bottom:8px}
+.result-header{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--canvas);flex-wrap:wrap;gap:4px}
+.answer-row{font-size:13px;padding:3px 0;color:var(--ink);display:flex;gap:6px}
+.a-label{color:var(--muted);white-space:nowrap}
+.empty{text-align:center;padding:40px;color:var(--muted);font-size:14px}
 .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:100;display:none;align-items:center;justify-content:center}
 .modal-overlay.show{display:flex}
-.modal{background:#fff;border-radius:8px;padding:24px;max-width:600px;width:calc(100% - 32px);max-height:80vh;overflow-y:auto}
-.modal h3{font-size:16px;font-weight:500;margin-bottom:16px}
+.modal{background:var(--paper);border-radius:16px;padding:24px;max-width:660px;width:calc(100% - 24px);max-height:90vh;max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;scroll-padding-block:20px 82px}
+#editModalContent>.modal-actions{position:sticky;bottom:-24px;padding:14px 0 18px;background:var(--paper);border-top:1px solid var(--line);margin-bottom:-22px;z-index:1}
+@media(max-width:760px){#editModalContent>.modal-actions{bottom:-18px;margin-bottom:-16px;padding:10px 0;gap:6px}#editModalContent>.modal-actions .btn{padding:10px 12px}}
+
+.modal h3{font-size:20px;font-weight:650;margin-bottom:16px}
 .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
-.login-page{display:none;max-width:400px;margin:80px auto;text-align:center}
-.login-page h2{font-size:20px;font-weight:400;margin-bottom:20px}
-.login-page input{width:100%;padding:10px 14px;font-size:16px;border:1px solid #dadce0;border-radius:4px;outline:none;margin-bottom:12px;font-family:inherit}
-.login-page input:focus{border-color:#1a73e8;box-shadow:0 0 0 2px rgba(26,115,232,.15)}
-.login-error{color:#d93025;font-size:13px;margin-bottom:8px}
-.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#323232;color:#fff;padding:10px 20px;border-radius:4px;font-size:13px;z-index:200;opacity:0;transition:opacity .3s;pointer-events:none}
+.login-page{display:none;width:min(100% - 32px,440px);padding:32px;margin:clamp(30px,14vh,160px) auto;background:var(--paper);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow)}
+.login-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:30px}
+.login-head .brand::before{width:42px;height:42px}
+.login-page h2{font-size:23px;font-weight:650;margin-bottom:20px;line-height:1.35}
+.login-page input,.confirm-box input{font-size:16px;margin-bottom:12px}
+#loginBtn{min-height:46px;font-size:16px}
+.login-error{color:var(--error);font-size:13px;margin-bottom:8px}
+.toast{position:fixed;max-width:calc(100vw - 24px);width:max-content;text-align:center;overflow-wrap:anywhere;bottom:24px;left:50%;transform:translateX(-50%);background:#323232;color:#fff;padding:10px 20px;border-radius:4px;font-size:13px;z-index:200;opacity:0;transition:opacity .3s;pointer-events:none}
 .toast.show{opacity:1}
 .verify-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:300;display:none;align-items:center;justify-content:center}
 .verify-overlay.show{display:flex}
 .verify-box{background:#fff;border-radius:12px;padding:40px 48px;text-align:center;box-shadow:0 4px 24px rgba(0,0,0,.15)}
-.verify-box .spinner{width:36px;height:36px;border:3px solid #e8eaed;border-top-color:#1a73e8;border-radius:50%;margin:0 auto 16px;animation:spin .8s linear infinite}
+.verify-box .spinner{width:36px;height:36px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;margin:0 auto 16px;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-.verify-box .vtext{font-size:16px;color:#202124;font-weight:500}
-.verify-box .vhint{font-size:12px;color:#5f6368;margin-top:4px}
+.verify-box .vtext{font-size:16px;color:var(--ink);font-weight:500}
+.verify-box .vhint{font-size:12px;color:var(--muted);margin-top:4px}
 .confirm-modal{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:250;display:none;align-items:center;justify-content:center}
 .confirm-modal.show{display:flex}
-.confirm-box{background:#fff;border-radius:8px;padding:24px;max-width:420px;width:calc(100% - 32px);text-align:center}
-.confirm-box h3{font-size:16px;font-weight:500;margin-bottom:8px;color:#202124}
-.confirm-box p{font-size:14px;color:#5f6368;margin-bottom:20px;line-height:1.5}
-.confirm-box input{width:100%;padding:10px 14px;font-size:14px;border:1px solid #dadce0;border-radius:4px;outline:none;margin-bottom:12px;font-family:inherit}
-.confirm-box input:focus{border-color:#1a73e8;box-shadow:0 0 0 2px rgba(26,115,232,.15)}
-.confirm-box .c-error{color:#d93025;font-size:12px;margin-bottom:8px;display:none}
+.confirm-box{background:var(--paper);border-radius:14px;max-height:90vh;overflow:auto;overflow-wrap:anywhere;padding:24px;max-width:420px;width:calc(100% - 32px);text-align:center}
+.confirm-box h3{font-size:16px;font-weight:500;margin-bottom:8px;color:var(--ink)}
+.confirm-box p{font-size:14px;color:var(--muted);margin-bottom:20px;line-height:1.5}
+.confirm-box .c-error{color:var(--error);font-size:12px;margin-bottom:8px;display:none}
 .confirm-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
   .modal-icon{width:56px;height:56px;margin:0 auto 16px;border-radius:50%;display:flex;align-items:center;justify-content:center}
   .modal-icon.success{background:#e6f4ea}
-  .modal-icon.error{background:#fce8e6}
+  .modal-icon.error{background:var(--peach)}
   .modal-icon.warn{background:#fef7e0}
   .modal-icon svg{width:28px;height:28px}
-  .vote-settings{background:#fef7f5;border:1px solid #fce8e6;border-radius:8px;padding:14px;margin-top:12px}
-  .vote-settings .vs-title{font-size:13px;font-weight:500;color:#ea4335;margin-bottom:10px}
-  .id-badge{font-size:11px;padding:1px 6px;border-radius:4px;background:#f1f3f4;color:#5f6368;font-family:monospace;margin-left:6px;letter-spacing:.5px}
-  .search-box{position:relative;margin-bottom:12px}
-  .search-box input{width:100%;padding:10px 14px 10px 38px;border:1px solid #dadce0;border-radius:8px;font-size:14px;font-family:inherit;outline:none}
-  .search-box input:focus{border-color:#1a73e8;box-shadow:0 0 0 2px rgba(26,115,232,.15)}
-  .search-box .search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#9aa0a6;pointer-events:none}
-  .max-votes-row{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:#5f6368}
-  .max-votes-row input{width:60px;padding:4px 8px;border:1px solid #dadce0;border-radius:4px;font-size:12px;text-align:center;font-family:inherit;outline:none}
-  .max-votes-row input:focus{border-color:#1a73e8}
+  .vote-settings{background:#fef7f5;border:1px solid var(--peach);border-radius:8px;padding:14px;margin-top:12px}
+  .vote-settings .vs-title{font-size:13px;font-weight:500;color:var(--vote);margin-bottom:10px}
+  .id-badge{font-size:11px;padding:1px 6px;border-radius:4px;background:var(--canvas);color:var(--muted);font-family:monospace;margin-left:6px;letter-spacing:.5px}
+  .max-votes-row{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:var(--muted)}
+  .max-votes-row input{width:60px;padding:4px 8px;border:1px solid var(--line);border-radius:4px;font-size:12px;text-align:center;font-family:inherit}
+  .max-votes-row input:focus{border-color:var(--accent)}
   .form-group input[type=checkbox],.qe-header select{width:auto}
-.qe-header .btn-del{cursor:pointer;background:none;border:0;color:#d93025}
 .header-actions,.section-title,.header,.item-card,.item-actions,.answer-row{flex-wrap:wrap;gap:8px}
 .item-info,.option-row input{min-width:0}
 .a-label{white-space:normal}
 .item-card,.result-card{overflow-wrap:anywhere}
 .id-badge{cursor:pointer}
-.intake{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;border:1px solid #dce4ef;border-radius:8px;padding:14px 12px 0;margin:10px 0 14px}
-.intake small{grid-column:1/-1;display:block;margin:0 0 12px;color:#5f6368}
+.intake{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;border:1px solid var(--line);border-radius:8px;padding:14px 12px 0;margin:10px 0 14px}
+.intake small{grid-column:1/-1;display:block;margin:0 0 12px;color:var(--muted)}
 .intake input{min-width:0}
-.item-state{font-size:12px;line-height:1.5;margin-top:6px;color:#256044}
+.item-state{font-size:13px;line-height:1.5;margin-top:6px;color:var(--accent);font-weight:600}
+.item-state::before{display:inline-block;content:"";width:7px;height:7px;border-radius:50%;margin:0 6px 2px 0;background:currentColor}
 .item-state.muted{color:#865918}
 .item-card .item-actions{max-width:52%;justify-content:flex-end;gap:6px}
 @media(max-width:640px){.intake{grid-template-columns:1fr}.item-card .item-actions{max-width:100%;justify-content:flex-start}}
-.login-page{padding:0 16px}
-@media(max-width:560px){.content,.header{padding:12px}.section,.modal{padding:14px}.item-card .item-info{flex-basis:100%}.header{position:static}}
+@media(max-width:760px){
+  .content{margin:16px auto;padding:0 12px}
+  .header{padding:14px 16px;position:relative}
+  .section,.modal{padding:18px 15px}
+  .item-card .item-info{flex-basis:100%}
+  .form-group input,.form-group select,.form-group textarea,.search-box input{font-size:16px}
+  .login-page{padding:24px}
+  #itemsList{scroll-margin-top:18px}
+  .header-actions{width:100%}
+  .header-actions .btn,.header select{font-size:13px;padding:8px 10px}
+  .question-editor{padding:12px}
+}
 .backup-menu{position:relative}
-.backup-menu>div{position:absolute;right:0;top:calc(100% + 6px);width:min(224px,85vw);background:white;padding:6px;border:1px solid #dadce0;border-radius:8px;box-shadow:0 6px 18px #2336531c}
-.backup-menu button{display:block;width:100%;text-align:left;border:0;color:#202124}
+.backup-menu>div{position:absolute;right:0;top:calc(100% + 6px);width:min(224px,85vw);background:white;padding:6px;border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px #2336531c}
+.backup-menu button{display:block;width:100%;text-align:left;border:0;color:var(--ink)}
 .backup-menu p{font-size:12px;line-height:1.6;color:#665125;padding:8px}
-.report-bar,.report-foot,#pager{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:#5f6368}
+.report-bar,.report-foot,#pager{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
 .report-bar input{flex:1 1 200px;min-width:0}
 .report-foot{justify-content:space-between;margin-top:14px}
-#summary{border:1px solid #d6e3f5;background:#fafcff;border-radius:8px;padding:12px 16px;font-size:14px;margin-bottom:12px;overflow-wrap:anywhere}
-#summary summary{cursor:pointer;color:#195ab5;font-weight:500}
-#summary section{border-top:1px solid #e3eaf3;margin-top:12px;padding-top:12px}
+#summary{border:1px solid var(--line);background:#f8fbfa;border-radius:8px;padding:12px 16px;font-size:14px;margin-bottom:12px;overflow-wrap:anywhere}
+#summary summary{cursor:pointer;color:var(--accent);font-weight:500}
+#summary section{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
 #summary h4{font-size:14px;font-weight:500;margin-bottom:4px}
-#summary small{display:block;color:#5f6368;font-size:12px;line-height:1.6}
+#summary small{display:block;color:var(--muted);font-size:12px;line-height:1.6}
 .report-row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr) minmax(85px,auto);align-items:center;gap:10px;margin:8px 0;font-size:13px}
 .report-row span:last-child{text-align:right;font-variant-numeric:tabular-nums}
-.report-row progress{width:100%;height:14px;accent-color:#206bce}
+.report-row progress{width:100%;height:14px;accent-color:var(--accent)}
 #answerCards{scroll-margin-top:100px}
 .answer-row span:last-child{white-space:pre-wrap;min-width:0}
 .btn:disabled{cursor:default;opacity:.55}
-@media(max-width:640px){.backup-menu>div{right:auto;left:-65px}.header-actions{gap:6px}.report-bar input{flex-basis:100%}.item-actions .btn{min-height:33px}}
-#shareDialog{border:none;border-radius:14px;margin:auto;padding:22px;width:min(390px,calc(100% - 28px));color:#202124}
+@media(max-width:640px){.backup-menu>div{right:auto;left:-75px;max-height:65vh;overflow-y:auto}.header-actions{gap:6px}.report-bar input{flex-basis:100%}.item-actions .btn{min-height:33px}}
+#shareDialog{border:none;border-radius:14px;margin:auto;padding:22px;width:min(390px,calc(100% - 28px));color:var(--ink)}
 #shareDialog::backdrop{background:#16243a80}
 #shareDialog h3{font-size:18px;text-align:center;overflow-wrap:anywhere}
-#shareDialog p{text-align:center;font-size:13px;color:#5f6368;margin:10px 0}
+#shareDialog p{text-align:center;font-size:13px;color:var(--muted);margin:10px 0}
 #shareDialog canvas{display:block;width:min(100%,256px);height:auto;margin:8px auto;image-rendering:pixelated}
 #shareDialog .modal-actions{flex-wrap:wrap;justify-content:center}
 .qe-header .qe-tools{display:flex;gap:4px;margin-left:auto}
 .qe-header .qe-tools button{padding:4px 8px}
-.qe-header .btn-del{min-width:24px;min-height:24px}
-.batch{margin:8px 0 0;padding:10px;background:#fff;border:1px solid #dce4ef;border-radius:6px}
+
+.batch{margin:8px 0 0;padding:10px;background:#fff;border:1px solid var(--line);border-radius:6px}
 .batch textarea{display:block;margin-bottom:8px;min-height:90px}
-#previewDialog{margin:auto;width:min(580px,calc(100% - 28px));max-height:86vh;border:none;border-radius:14px;padding:20px;color:#202124;overflow-wrap:anywhere}
+#previewDialog{margin:auto;width:min(580px,calc(100% - 28px));max-height:86vh;border:none;border-radius:14px;padding:20px;color:var(--ink);overflow-wrap:anywhere}
 #previewDialog::backdrop{background:#16243a85}
-#previewDialog p{font-size:13px;color:#5f6368;line-height:1.6;white-space:pre-wrap;margin:8px 0}
-#previewDialog fieldset{min-width:0;padding:14px 12px;margin:16px 0;border:1px solid #d4e1f0;border-radius:8px;font-size:14px}
+#previewDialog p{font-size:13px;color:var(--muted);line-height:1.6;white-space:pre-wrap;margin:8px 0}
+#previewDialog fieldset{min-width:0;padding:14px 12px;margin:16px 0;border:1px solid var(--line);border-radius:8px;font-size:14px}
 #previewDialog fieldset label{display:flex;align-items:start;gap:10px;line-height:1.6;padding:6px 0}
 #previewDialog input{margin-top:5px;flex-shrink:0}
 #previewDialog textarea{width:100%;padding:8px;font:inherit}
 .modal-actions{flex-wrap:wrap}
 .section-title>span:first-child{margin-right:auto}
-.section-title .btn,.item-actions .btn{min-height:32px}
+.section-title .btn,.item-actions .btn{min-height:36px}
 .item-actions .btn-danger{border-color:transparent}
-.item-actions .btn:not(.btn-danger){color:#30415c}
-.item-actions .details{background:#edf4ff;color:#1659b0;border-color:#d3e3fc}
+.item-actions .btn:not(.btn-danger){color:var(--ink)}
+.item-actions .details{background:var(--tint);color:var(--accent);border-color:var(--line)}
 .item-card button.id-badge{border:0;padding:4px 6px;font-weight:400}
-.project-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
-.project-tools .search-box{margin:0;flex:1 1 210px}
-.project-tools .search-box input{padding:9px 12px;border-radius:6px}
+.project-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.project-tools .search-box{flex:1 1 210px;max-width:390px;margin-left:auto}
+.project-tools .search-box input{padding:10px 12px;border-radius:9px}
 #statusFilters{display:flex;flex-wrap:wrap;gap:6px}
-#statusFilters button{border:1px solid transparent;background:#f2f5f8;font:inherit;font-size:13px;color:#47546a;border-radius:6px;cursor:pointer;padding:7px 11px}
-#statusFilters button[aria-pressed=true]{color:#1758ae;background:#e8f0fe;border-color:#ccdefc;font-weight:500}
+#statusFilters button{border:1px solid transparent;background:var(--canvas);font:inherit;font-size:13px;color:var(--muted);border-radius:6px;cursor:pointer;padding:7px 11px}
+#statusFilters button[aria-pressed=true]{color:var(--strong);background:var(--tint);border-color:#b5d6c8;font-weight:500}
 #statusFilters button span{font-variant-numeric:tabular-nums;margin-left:7px}
-#search:focus-visible,.btn:focus-visible,button.id-badge:focus-visible{outline:2px solid #2461bc;outline-offset:2px}
-@media(max-width:750px){.item-card .item-actions{max-width:100%;justify-content:flex-start}.item-card .item-info{flex-basis:100%}.item-card{padding:12px}.item-card .item-actions .btn{min-height:34px}.project-tools .search-box{flex-basis:100%;order:-1}}
+#search:focus-visible,.btn:focus-visible,button.id-badge:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:750px){.item-card .item-actions{max-width:100%;justify-content:flex-start}.item-card .item-info{flex-basis:100%}.item-card{padding:15px 0;gap:12px}.item-card .item-actions .btn{min-height:38px}.project-tools .search-box{flex-basis:100%;max-width:none;order:-1}}
 @media(max-width:380px){.item-card .item-actions .btn{padding:5px 8px}.section-title .btn{padding:5px 9px}}
 @media(max-width:510px){.item-card .item-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}.item-card .item-actions .btn{padding:6px 3px;line-height:1.35;overflow-wrap:anywhere}.item-card .item-actions .btn-danger{border-color:#f4d3d0}}
 @media(max-width:510px){html[lang=en] .item-card .item-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-height:480px){
+  #editModalContent>.modal-actions{position:static;margin-bottom:0}
+  .modal{max-height:95vh}
+}
+@media(max-width:430px){
+  .header-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .backup-menu>div{right:0;left:auto}
+  .header-actions .btn,.header select{min-height:38px}
+  .header-actions summary{text-align:center}
+  .header-actions .locale{width:100%;min-width:0}
+  .header-actions .btn-danger{grid-column:2;grid-row:2}
+  .section-title{font-size:17px;gap:6px}
+  .section-title button{font-size:13px}
+  .section-title [data-i18n=projects]{width:100%;margin-bottom:4px}
+  .section-title [data-i18n=newVote],.section-title [data-i18n=newSurvey]{flex:1;min-height:40px}
+  .item-card .item-name{font-size:16px}
+  .item-card .item-meta{font-size:13px}
+  #statusFilters{gap:4px}
+  #statusFilters button{padding:8px 9px}
+  #statusFilters button span{margin-left:4px}
+  .form-group input[type=datetime-local]{text-align:left}
+  .modal-actions{gap:6px}
+}
 </style>
 </head>
 <body>
 
 <!-- 登录 -->
 <div class="login-page" id="loginPage">
-  <select id="loginLang" onchange="changeAdminLang(this.value)" style="margin-bottom:16px"></select>
+  <div class="login-head">
+    <span class="brand" aria-hidden="true"></span>
+    <select class="locale" id="loginLang" onchange="changeAdminLang(this.value)"></select>
+  </div>
   <h2 id="loginTitle">管理面板</h2>
   <input type="password" id="loginPwd" autocomplete="current-password" placeholder="请输入管理员密码" onkeydown="if(event.key==='Enter')doLogin()">
   <input type="password" id="loginPwdConfirm" autocomplete="new-password" placeholder="请确认密码" style="display:none" onkeydown="if(event.key==='Enter')doLogin()">
-  <div class="login-error" id="loginError"></div>
+  <div class="login-error" id="loginError" role="alert"></div>
   <button class="btn btn-primary" id="loginBtn" onclick="doLogin()" style="width:100%">登录</button>
 </div>
 
 <!-- 主面板 -->
 <div id="mainPanel" style="display:none">
   <div class="header">
-    <h1 data-i18n="loginTitle">管理面板</h1>
+    <h1 class="brand" data-i18n="loginTitle">管理面板</h1>
     <div class="header-actions">
-      <select id="adminLang" onchange="changeAdminLang(this.value)">
+      <select class="locale" id="adminLang" onchange="changeAdminLang(this.value)">
         <option value="zh-CN">简体中文</option>
         <option value="zh-TW">繁體中文</option>
         <option value="en">English</option>
@@ -217,30 +257,31 @@ body{font-family:'Google Sans','Roboto',Arial,'Microsoft YaHei',sans-serif;backg
   <div class="content">
     <div class="section">
       <div class="section-title" data-i18n="settings">系统设置</div>
-      <div class="toggle" onclick="toggleFreshStart()">
-        <div class="toggle-switch" id="freshToggle"></div>
+      <button class="toggle" role="switch" onclick="toggleFreshStart()">
+        <span class="toggle-switch" id="freshToggle"></span>
         <span class="toggle-label" id="freshLabel">下次启动视为全新启动</span>
-      </div>
+      </button>
       <div class="toggle-hint" id="freshHint" data-i18n="freshHint">更改会在下次启动时生效</div>
     </div>
 
     <div class="section">
       <div class="section-title">
         <span data-i18n="projects">项目管理</span>
-        <button class="btn btn-primary btn-sm" style="background:#1a73e8" data-i18n="newSurvey" onclick="showAddItem('survey')">+ 新建问卷</button>
-        <button class="btn btn-primary btn-sm" style="background:#ea4335;border-color:#ea4335" data-i18n="newVote" onclick="showAddItem('vote')">+ 新建投票</button>
+        <button class="btn btn-primary btn-sm" data-i18n="newSurvey" onclick="showAddItem('survey')">+ 新建问卷</button>
+        <button class="btn btn-primary btn-sm" data-i18n="newVote" onclick="showAddItem('vote')">+ 新建投票</button>
       </div>
       <div class="project-tools">
         <div id="statusFilters"></div>
-        <div class="search-box"><input id="search" type="search" oninput="renderItemsList()"></div>
+        <div class="search-box"><input id="search" type="search" oninput="projectPages.reset(); renderItemsList()"></div>
       </div>
-      <div id="itemsList"><div class="empty">暂无项目</div></div>
+      <div id="itemsList" tabindex="-1"><div class="empty">暂无项目</div></div>
+      <nav id="projectPager" class="page-nav" hidden></nav>
     </div>
 
     <div class="section">
       <div class="section-title"><span data-i18n="results">查看结果</span><button class="btn btn-sm" id="refresh" data-i18n="refresh" onclick="refreshData()">刷新</button></div>
       <div class="form-group">
-        <select id="resultItemSelect" onchange="refreshData()">
+        <select id="resultItemSelect" onchange="loadResults(); refreshData()">
           <option value="">-- 选择项目 --</option>
         </select>
       </div>
@@ -261,7 +302,7 @@ body{font-family:'Google Sans','Roboto',Arial,'Microsoft YaHei',sans-serif;backg
     <button class="btn btn-primary" id="downloadShare"></button>
   </div>
 </dialog>
-<div class="modal-overlay" id="editModal">
+<div class="modal-overlay" id="editModal" role="dialog" aria-modal="true" aria-labelledby="editorHeading">
   <div class="modal" id="editModalContent"></div>
 </div>
 
@@ -275,12 +316,12 @@ body{font-family:'Google Sans','Roboto',Arial,'Microsoft YaHei',sans-serif;backg
 </div>
 
 <!-- 二次验证弹窗 -->
-<div class="confirm-modal" id="confirmModal">
+<div class="confirm-modal" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmDesc">
   <div class="confirm-box">
     <h3 id="confirmTitle">验证管理员身份</h3>
     <p id="confirmDesc">请输入管理员密码以继续</p>
     <input type="password" id="confirmPwd" placeholder="管理员密码">
-    <div class="c-error" id="confirmError">密码错误</div>
+    <div class="c-error" id="confirmError" role="alert">密码错误</div>
     <div class="confirm-actions">
       <button class="btn" data-i18n="cancel" onclick="closeConfirm()">取消</button>
       <button class="btn btn-primary" id="confirmBtn" data-i18n="verifyBtn" onclick="doConfirmAction()">验证</button>
@@ -289,7 +330,7 @@ body{font-family:'Google Sans','Roboto',Arial,'Microsoft YaHei',sans-serif;backg
 </div>
 
 <!-- 最终确认弹窗 -->
-<div class="confirm-modal" id="finalConfirmModal">
+<div class="confirm-modal" id="finalConfirmModal" role="dialog" aria-modal="true" aria-labelledby="finalConfirmTitle" aria-describedby="finalConfirmDesc">
   <div class="confirm-box">
     <h3 id="finalConfirmTitle">确认操作</h3>
     <p id="finalConfirmDesc">此操作不可撤销，确定继续吗？</p>
@@ -306,7 +347,6 @@ body{font-family:'Google Sans','Roboto',Arial,'Microsoft YaHei',sans-serif;backg
 <script src="/client.js"></script>
 <script src="/collection.js"></script>
 <script src="/report.js"></script>
-<script src="/qr.js"></script>
 <script>
 'use strict';
 var T = {
@@ -584,6 +624,7 @@ let confirming = null;
 let verification = null;
 let refreshSequence = 0;
 let projectFilter = 'all';
+const projectPages = projectPager($('itemsList'), $('projectPager'), renderItemsList);
 let toastTimer;
 
 function setToken(value) {
@@ -631,10 +672,16 @@ function changeAdminLang(value) {
   document.title = t.loginTitle;
   $('adminLang').value = $('loginLang').value = value;
   document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t[el.dataset.i18n]; });
-  $('loginTitle').textContent = setup ? t.loginSetup : t.loginNormal;
+  $('loginTitle').textContent = setup ? t.loginSetup : t.loginTitle;
   $('loginBtn').textContent = setup ? t.setupBtn : t.loginBtn;
-  $('loginPwd').placeholder = setup ? t.loginSetup : t.loginNormal;
+  $('loginPwd').placeholder = t.loginNormal;
+  $('resultItemSelect').setAttribute('aria-label', t.selectItem);
+  const language = { 'zh-CN': '语言', 'zh-TW': '語言', en: 'Language' }[adminLang];
+  for (const id of ['adminLang', 'loginLang']) $(id).setAttribute('aria-label', language);
   $('loginPwdConfirm').placeholder = t.confirmPwdPlaceholder;
+  $('loginPwd').setAttribute('aria-label', t.loginNormal);
+  $('loginPwdConfirm').setAttribute('aria-label', t.confirmPwdPlaceholder);
+  $('confirmPwd').setAttribute('aria-label', t.loginNormal);
   $('confirmPwd').placeholder = t.loginNormal;
   $('freshLabel').textContent = t.freshLabel;
   $('search').placeholder = t.searchPlaceholder;
@@ -652,8 +699,11 @@ function showLogin(initial) {
   refreshSequence++;
   $('refresh').disabled = false;
   $('itemsList').inert = false;
+  $('resultsContainer').removeAttribute('aria-busy');
   closeModal();
   closeConfirm();
+  $('shareDialog').close();
+  $('previewDialog').close();
   $('loginPage').style.display = 'block';
   $('mainPanel').style.display = 'none';
   $('loginPwd').value = $('loginPwdConfirm').value = $('loginError').textContent = '';
@@ -664,6 +714,9 @@ function showLogin(initial) {
   $('resultItemSelect').replaceChildren();
   $('search').value = '';
   projectFilter = 'all';
+  projectPages.reset();
+  $('projectPager').replaceChildren();
+  $('projectPager').hidden = true;
   $('statusFilters').replaceChildren();
   changeAdminLang(adminLang);
 }
@@ -717,15 +770,15 @@ async function logout() {
   catch { showToast(t.unavailable); }
 }
 
-function renderPanel(data) {
+function renderPanel(data, revealId) {
   cached = data;
   allItems = data.items;
   $('loginPage').style.display = 'none';
   $('mainPanel').style.display = 'block';
   $('freshToggle').closest('.section').hidden = data.runtime === 'worker';
-  $('freshToggle').classList.toggle('on', data.freshStart);
+  setSwitch('freshToggle', !!data.freshStart);
   $('freshHint').classList.toggle('show', data.freshStart);
-  renderItemsList();
+  renderItemsList(revealId);
   const select = $('resultItemSelect');
   const selected = select.value;
   select.replaceChildren(new Option(t.selectItem, ''));
@@ -741,7 +794,7 @@ async function refreshData() {
   const sequence = ++refreshSequence;
   $('refresh').disabled = true;
   $('itemsList').inert = true;
-  $('resultsContainer').replaceChildren();
+  $('resultsContainer').setAttribute('aria-busy', 'true');
   try {
     const data = await adminApi('data');
     if (sequence !== refreshSequence) return false;
@@ -754,16 +807,18 @@ async function refreshData() {
     if (sequence === refreshSequence) {
       $('refresh').disabled = false;
       $('itemsList').inert = false;
+      $('resultsContainer').removeAttribute('aria-busy');
     }
   }
 }
 
-async function saveData(changes, extra = {}) {
+async function saveData(changes, extra = {}, revealId) {
   if (saving || !cached) return false;
   saving = true;
   refreshSequence++;
   $('refresh').disabled = false;
   $('itemsList').inert = false;
+  $('resultsContainer').removeAttribute('aria-busy');
   $('mainPanel').inert = true;
   $('editModal').inert = true;
   try {
@@ -773,14 +828,14 @@ async function saveData(changes, extra = {}) {
     }
     const response = await adminApi('save', { data, ...extra });
     if (!response.success || !response.data) throw new Error();
-    renderPanel(response.data);
+    renderPanel(response.data, revealId);
     return true;
   } catch (error) {
     showToast(explain(error));
     return false;
   } finally {
     saving = false;
-    $('mainPanel').inert = false;
+    updateBackground();
     $('editModal').inert = false;
   }
 }
@@ -789,19 +844,42 @@ function definitions() {
   return allItems.map(({ results, ...definition }) => definition);
 }
 
+let returnFocus;
+function updateBackground() {
+  const overlay = document.querySelector('.modal-overlay.show, .confirm-modal.show');
+  $('mainPanel').inert = saving || !!overlay;
+  document.body.classList.toggle('dialog-open', !!overlay);
+  if (!overlay && returnFocus) {
+    if (returnFocus.isConnected) returnFocus.focus({ preventScroll: true });
+    returnFocus = null;
+  }
+}
+
+function openEditor(field) {
+  returnFocus = document.activeElement;
+  $('editModalContent').querySelector('h3').id = 'editorHeading';
+  $('editModal').classList.add('show');
+  updateBackground();
+  $('editModalContent').scrollTop = 0;
+  $(field).focus({ preventScroll: true });
+}
+
 function requireVerify(callback, description) {
+  returnFocus = document.activeElement;
   confirming = callback;
   $('confirmTitle').textContent = t.verifyTitle;
   $('confirmDesc').textContent = description;
   $('confirmPwd').value = '';
   $('confirmError').style.display = 'none';
   $('confirmModal').classList.add('show');
+  updateBackground();
   $('confirmPwd').focus();
 }
 
 function closeConfirm() {
   $('confirmModal').classList.remove('show');
   $('finalConfirmModal').classList.remove('show');
+  updateBackground();
   $('confirmPwd').value = '';
   confirming = null;
   verification = null;
@@ -821,7 +899,9 @@ async function doConfirmAction() {
     $('finalConfirmTitle').textContent = t.finalConfirmTitle;
     $('finalConfirmDesc').textContent = t.finalConfirmDesc;
     $('finalConfirmModal').classList.add('show');
+    $('finalConfirmModal').querySelector('button').focus();
   } catch (error) {
+    if (action !== confirming) return;
     $('confirmError').textContent = explain(error);
     $('confirmError').style.display = 'block';
   } finally {
@@ -849,7 +929,7 @@ function showChangePwd() {
     '<div class="form-group"><input id="newPwd" type="password" autocomplete="new-password" required minlength="4" placeholder="' + t.newPwd + '"></div>' +
     '<div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">' + t.cancel +
     '</button><button class="btn btn-primary">' + t.save + '</button></div></form>';
-  $('editModal').classList.add('show');
+  openEditor('oldPwd');
   $('passwordForm').onsubmit = async event => {
     event.preventDefault();
     if ($('editModal').inert) return;
@@ -929,10 +1009,40 @@ document.addEventListener('click', event => {
   if (!event.target.closest('#backupMenu summary')) $('backupMenu').open = false;
 });
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape') $('backupMenu').open = false;
+  if (event.key !== 'Escape') return;
+  if ($('backupMenu').open) {
+    $('backupMenu').open = false;
+    $('backupMenu').querySelector('summary').focus();
+  } else if (confirming) closeConfirm();
 });
 
-function showQR(item) {
+// 首次打开分享窗口时才下载本地二维码库。加载失败后允许重试。
+let qrLoading;
+function ensureQR() {
+  if (typeof qrcode === 'function') return Promise.resolve();
+  if (!qrLoading) {
+    qrLoading = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = '/qr.js';
+      script.onload = () => typeof qrcode === 'function' ? resolve() : reject();
+      script.onerror = reject;
+      document.head.append(script);
+    }).finally(() => { qrLoading = null; });
+  }
+  return qrLoading;
+}
+
+async function showQR(item, button) {
+  button.disabled = true;
+  try {
+    await ensureQR();
+  } catch {
+    if (button.isConnected) showToast(t.qrFailed);
+    return;
+  } finally {
+    button.disabled = false;
+  }
+  if (!button.isConnected || $('shareDialog').open || $('editModal').classList.contains('show')) return;
   const labels = collectionLabels[adminLang];
   const url = participationLink(item, adminLang);
   const canvas = $('shareImage');
@@ -998,6 +1108,7 @@ function renderFilters() {
     count.textContent = tally[key];
     button.append(count);
     button.onclick = () => {
+      projectPages.reset();
       projectFilter = key;
       renderItemsList();
     };
@@ -1006,19 +1117,26 @@ function renderFilters() {
   }
 }
 
-function renderItemsList() {
-  renderFilters();
+function renderItemsList(revealId) {
   const labels = collectionLabels[adminLang];
-  const query = $('search').value.trim().toLowerCase();
   const list = $('itemsList');
+  let query = $('search').value.trim().toLowerCase();
+  const matches = item => !query || [item.title, item.description, item.shortId]
+    .some(value => value?.toLowerCase().includes(query));
+  const target = revealId && allItems.find(item => item.id === revealId);
+  if (target) {
+    if (!matches(target)) $('search').value = query = '';
+    if (projectFilter !== collectionState(target)) projectFilter = 'all';
+  }
+  renderFilters();
+  const items = allItems.filter(item => matches(item) &&
+    (projectFilter === 'all' || projectFilter === collectionState(item)));
   list.replaceChildren();
-  for (const item of allItems) {
-    if (query && ![item.title, item.description, item.shortId].some(value => value?.toLowerCase().includes(query))) continue;
+  for (const item of projectPages.slice(items, revealId)) {
     const card = document.createElement('div');
     card.className = 'item-card';
     const type = item.type === 'vote' ? 'vote' : 'survey';
     const state = collectionState(item);
-    if (projectFilter !== 'all' && state !== projectFilter) continue;
     const meta = [
       item.questions.length + ' ' + t.questionsCount,
       (item.results?.length || 0) + (item.responseLimit ? ' / ' + item.responseLimit : '') + ' ' + t.responses,
@@ -1048,19 +1166,18 @@ function renderItemsList() {
     const share = card.querySelector('.share');
     if (share) share.onclick = () => copyText(participationLink(item, adminLang), labels.copiedLink);
     const qr = card.querySelector('.qr');
-    if (qr) qr.onclick = () => showQR(item);
+    if (qr) qr.onclick = () => showQR(item, qr);
     card.querySelector('.duplicate').onclick = () => {
       const duplicate = { ...item, id: newId('item'), shortId: undefined, version: undefined,
         title: item.title + ' · ' + labels.copyTitle, status: 'draft', startsAt: null, endsAt: null,
         questions: item.questions.map(q => ({ ...q, id: newId('q') })) };
       delete duplicate.results;
-      projectFilter = 'all';
-      $('search').value = '';
-      saveData({ items: [...definitions(), duplicate] });
+      saveData({ items: [...definitions(), duplicate] }, {}, duplicate.id);
     };
     card.querySelector('.btn-danger').onclick = () => requireVerify(verification =>
       saveData({ items: definitions().filter(i => i.id !== item.id) }, { verification }), t.confirmDelete + ' ' + item.title);
     list.append(card);
+    if (target === item) card.scrollIntoView({ block: 'nearest' });
   }
   if (!list.children.length) list.innerHTML = '<div class="empty">' + (query ? t.noSearchResults : t.noItems) + '</div>';
 }
@@ -1160,7 +1277,6 @@ function localInputTime(timestamp) {
 }
 
 function showItemEditor(item, defaultType) {
-  var modal = document.getElementById('editModal');
   var content = document.getElementById('editModalContent');
   var isNew = !item;
   var data = item || { type: defaultType || 'survey', title: '', description: '', questions: [], ipLimit: 0, password: null, requireUsername: false, preventDuplicateUsername: false, showResultsBefore: false, showResultsAfter: true };
@@ -1191,16 +1307,13 @@ function showItemEditor(item, defaultType) {
     html += '<div class="form-group"><label><input type="checkbox" id="removePwd"> ' + t.removePwd + '</label></div>';
   }
 
-  // 用户名开关
-  html += '<div class="form-group"><div class="toggle" onclick="toggleUsernameSwitch()"><div class="toggle-switch' + (data.requireUsername ? ' on' : '') + '" id="editRequireUsername"></div><span class="toggle-label">' + t.requireUsername + '</span></div></div>';
-
-  // 禁止重复用户名开关（依赖用户名开关）
-  var dupLocked = !data.requireUsername;
-  var dupOn = data.preventDuplicateUsername && !dupLocked;
-  var dupSwitchClass = dupOn ? ' on' : '';
-  var dupToggleClass = dupLocked ? ' toggle-locked' : '';
-  var dupHint = dupLocked ? '<div class="toggle-hint show" style="margin-left:48px;color:#9aa0a6">' + t.preventDupUserLocked + '</div>' : '';
-  html += '<div class="form-group"><div class="toggle' + dupToggleClass + '" onclick="toggleDupUserSwitch()"><div class="toggle-switch' + dupSwitchClass + '" id="editDupUsername"></div><span class="toggle-label">' + t.preventDupUser + '</span></div>' + dupHint + '</div>';
+  function toggle(id, action, text) {
+    return '<button type="button" class="toggle" role="switch" onclick="' + action + '()">' +
+      '<span class="toggle-switch" id="' + id + '"></span><span class="toggle-label">' + text + '</span></button>';
+  }
+  html += '<div class="form-group">' + toggle('editRequireUsername', 'toggleUsernameSwitch', t.requireUsername) + '</div>';
+  html += '<div class="form-group">' + toggle('editDupUsername', 'toggleDupUserSwitch', t.preventDupUser) +
+    '<div class="toggle-hint show" id="dupHint">' + t.preventDupUserLocked + '</div></div>';
 
   // 使用类型特定的标签
   var isVote = data.type === 'vote';
@@ -1211,8 +1324,8 @@ function showItemEditor(item, defaultType) {
     // 投票专用设置
     html += '<div class="vote-settings" id="voteSettings" style="display:' + (isVote ? 'block' : 'none') + '">';
     html += '<div class="vs-title">' + t.voteSettingsTitle + '</div>';
-    html += '<div class="form-group" style="margin-bottom:10px"><div class="toggle" onclick="toggleShowResultsBefore()"><div class="toggle-switch' + (data.showResultsBefore ? ' on' : '') + '" id="editShowResultsBefore"></div><span class="toggle-label">' + t.showResultsBefore + '</span></div></div>';
-    html += '<div class="form-group" style="margin-bottom:0"><div class="toggle" onclick="toggleShowResultsAfter()"><div class="toggle-switch' + (data.showResultsAfter !== false ? ' on' : '') + '" id="editShowResultsAfter"></div><span class="toggle-label">' + t.showResultsAfter + '</span></div></div>';
+    html += '<div class="form-group">' + toggle('editShowResultsBefore', 'toggleShowResultsBefore', t.showResultsBefore) + '</div>';
+    html += toggle('editShowResultsAfter', 'toggleShowResultsAfter', t.showResultsAfter);
     html += '</div>';
 
     html += '<div class="modal-actions"><button class="btn" id="previewQuestions" onclick="previewQuestions()">' + t.previewQ + '</button>';
@@ -1221,75 +1334,68 @@ function showItemEditor(item, defaultType) {
   html += '</div>';
 
   content.innerHTML = html;
+  for (const label of content.querySelectorAll('.form-group > label')) {
+    const field = label.nextElementSibling;
+    if (field?.id && field.matches('input, textarea, select')) label.htmlFor = field.id;
+  }
   $('saveItemBtn').onclick = () => saveItem(item?.id);
   if ($('removePwd')) $('removePwd').onchange = () => {
     $('editItemPwd').disabled = $('removePwd').checked;
     $('editItemPwd').value = '';
   };
-  modal.classList.add('show');
   window._editType = data.type;
   window._editQuestions = JSON.parse(JSON.stringify(data.questions || []));
   window._editRequireUsername = data.requireUsername || false;
   window._editDupUsername = !!(data.requireUsername && data.preventDuplicateUsername);
-    window._editShowResultsBefore = data.showResultsBefore || false;
-    window._editShowResultsAfter = data.showResultsAfter !== false;
-    renderQuestionsEditor();
+  window._editShowResultsBefore = data.showResultsBefore || false;
+  window._editShowResultsAfter = data.showResultsAfter !== false;
+  syncEditSwitches();
+  renderQuestionsEditor();
+  openEditor('editTitle');
+}
+
+// 开关使用原生按钮处理 Enter 和空格，读屏状态与显示同步更新。
+function setSwitch(id, value, disabled = false) {
+  const track = $(id);
+  const button = track.parentElement;
+  track.classList.toggle('on', value);
+  button.classList.toggle('toggle-locked', disabled);
+  button.disabled = disabled;
+  button.setAttribute('aria-checked', String(value));
+}
+
+function syncEditSwitches() {
+  setSwitch('editRequireUsername', window._editRequireUsername);
+  setSwitch('editDupUsername', window._editDupUsername, !window._editRequireUsername);
+  $('dupHint').hidden = window._editRequireUsername;
+  setSwitch('editShowResultsBefore', window._editShowResultsBefore);
+  setSwitch('editShowResultsAfter', window._editShowResultsAfter);
 }
 
 function toggleUsernameSwitch() {
   window._editRequireUsername = !window._editRequireUsername;
-  document.getElementById('editRequireUsername').classList.toggle('on', window._editRequireUsername);
-  // 如果关闭了用户名，则强制关闭并锁定禁止重名
-  if (!window._editRequireUsername) {
-    window._editDupUsername = false;
-    var dupEl = document.getElementById('editDupUsername');
-    if (dupEl) dupEl.classList.remove('on');
-    var dupToggle = dupEl ? dupEl.parentElement : null;
-    if (dupToggle) dupToggle.classList.add('toggle-locked');
-    // 更新提示
-    var dupGroup = document.getElementById('editDupUsername').closest('.form-group');
-    if (dupGroup) {
-      var hint = dupGroup.querySelector('.toggle-hint');
-      if (!hint) {
-        hint = document.createElement('div');
-        hint.className = 'toggle-hint show';
-        hint.style.cssText = 'margin-left:48px;color:#9aa0a6';
-        dupGroup.appendChild(hint);
-      }
-      hint.textContent = t.preventDupUserLocked;
-      hint.style.display = 'block';
-    }
-  } else {
-    // 开启用户名后解锁
-    var dupToggle2 = document.getElementById('editDupUsername');
-    if (dupToggle2) {
-      var parent = dupToggle2.parentElement;
-      if (parent) parent.classList.remove('toggle-locked');
-    }
-    var dupGroup2 = document.getElementById('editDupUsername').closest('.form-group');
-    if (dupGroup2) {
-      var hint2 = dupGroup2.querySelector('.toggle-hint');
-      if (hint2) hint2.style.display = 'none';
-    }
-  }
+  if (!window._editRequireUsername) window._editDupUsername = false;
+  syncEditSwitches();
 }
 
 function toggleDupUserSwitch() {
-    if (!window._editRequireUsername) return;
-    window._editDupUsername = !window._editDupUsername;
-    document.getElementById('editDupUsername').classList.toggle('on', window._editDupUsername);
-  }
+  if (!window._editRequireUsername) return;
+  window._editDupUsername = !window._editDupUsername;
+  syncEditSwitches();
+}
 
-  function toggleShowResultsBefore() {
-    window._editShowResultsBefore = !window._editShowResultsBefore;
-    document.getElementById('editShowResultsBefore').classList.toggle('on', window._editShowResultsBefore);
-  }
+function toggleShowResultsBefore() {
+  window._editShowResultsBefore = !window._editShowResultsBefore;
+  syncEditSwitches();
+}
 
-  function toggleShowResultsAfter() {
-    window._editShowResultsAfter = !window._editShowResultsAfter;
-    document.getElementById('editShowResultsAfter').classList.toggle('on', window._editShowResultsAfter);
-  }
+function toggleShowResultsAfter() {
+  window._editShowResultsAfter = !window._editShowResultsAfter;
+  syncEditSwitches();
+}
 
+// 暂存未应用的批量文本，只随当前题目对象存在，不进入备份、提交和复制内容。
+const batchDrafts = new WeakMap();
 const switchedText = new WeakSet();
 function changeEditType(type) {
     $('undoRemoval').hidden = true;
@@ -1335,7 +1441,7 @@ function changeEditType(type) {
       var html = '<div class="question-editor">';
       html += '<div class="qe-header">';
       html += '<span class="qe-num">#' + (qi + 1) + '</span>';
-      html += '<select onchange="changeQType(' + qi + ',this.value)" style="font-size:12px;padding:2px 6px;border:1px solid #dadce0;border-radius:4px">';
+      html += '<select aria-label="' + t.type + ' ' + (qi + 1) + '" onchange="changeQType(' + qi + ',this.value)">';
       html += '<option value="single"' + (q.type === 'single' ? ' selected' : '') + '>' + (isVote ? t.voteSingle : t.single) + '</option>';
       html += '<option value="multiple"' + (q.type === 'multiple' ? ' selected' : '') + '>' + (isVote ? t.voteMultiple : t.multiple) + '</option>';
       if (!isVote) {
@@ -1350,20 +1456,23 @@ function changeEditType(type) {
         '<button class="btn btn-sm copy-question" onclick="copyQuestion(' + qi + ')">' + t.copyQ + '</button>' +
         '<button class="btn-del" onclick="deleteQuestion(' + qi + ')" title="' + t.delete + '">✕</button></div>';
       html += '</div>';
-      html += '<div class="form-group"><label>' + (isVote ? t.voteQuestionText : t.questionText) + '</label><input type="text" value="' + escHtml(q.text || '') + '" oninput="updateQText(' + qi + ',this.value)"></div>';
+      html += '<div class="form-group"><label for="qText_' + qi + '">' + (isVote ? t.voteQuestionText : t.questionText) + '</label><input id="qText_' + qi + '" type="text" value="' + escHtml(q.text || '') + '" oninput="updateQText(' + qi + ',this.value)"></div>';
       if (q.type === 'single' || q.type === 'multiple') {
-        html += '<div><label style="font-size:12px;color:#5f6368;margin-bottom:4px;display:block">' + (isVote ? t.voteOption : t.option) + '</label>';
+        html += '<div><label style="font-size:12px;color:var(--muted);margin-bottom:4px;display:block">' + (isVote ? t.voteOption : t.option) + '</label>';
         html += '<div id="optionsContainer_' + qi + '">';
         (q.options || []).forEach(function(opt, oi) {
-          html += '<div class="option-row"><input type="text" value="' + escHtml(opt) + '" oninput="updateOption(' + qi + ',' + oi + ',this.value)"><button class="btn-del" onclick="deleteOption(' + qi + ',' + oi + ')">✕</button></div>';
+          const optionName = (isVote ? t.voteOption : t.option) + ' ' + (oi + 1);
+          html += '<div class="option-row"><input aria-label="' + optionName + '" type="text" value="' + escHtml(opt) + '" oninput="updateOption(' + qi + ',' + oi + ',this.value)"><button class="btn-del" aria-label="' + t.delete + ' ' + optionName + '" onclick="deleteOption(' + qi + ',' + oi + ')">✕</button></div>';
         });
         html += '</div>';
         html += '<button class="btn btn-sm" style="margin-top:4px" onclick="addOption(' + qi + ')">' + (isVote ? t.voteAddOption : t.addOption) + '</button>';
-        html += ' <button class="btn btn-sm batch-toggle" onclick="toggleBatch(this)">' + t.batch +
-          '</button><div class="batch" hidden><textarea placeholder="' + t.lines + '"></textarea>' +
+        html += ' <button class="btn btn-sm batch-toggle" onclick="toggleBatch(' + qi + ',this)">' + t.batch +
+          '</button><div class="batch"' + (batchDrafts.get(q)?.open ? '' : ' hidden') +
+          '><textarea placeholder="' + t.lines + '" aria-label="' + t.lines +
+          '" oninput="rememberBatch(' + qi + ',this.value)">' + escHtml(batchDrafts.get(q)?.text) + '</textarea>' +
           '<button class="btn btn-primary btn-sm batch-add" onclick="addBatch(' + qi + ',this)">' + t.batch + '</button></div>';
         if (isVote && q.type === 'multiple') {
-          html += '<div class="max-votes-row">' + t.maxVotesLabel + ' <input type="number" value="' + Number(q.maxVotes || 0) + '" min="0" oninput="updateMaxVotes(' + qi + ',this.value)" style="width:60px"> ' + t.maxVotesHint + '</div>';
+          html += '<div class="max-votes-row">' + t.maxVotesLabel + ' <input aria-label="' + t.maxVotesLabel + '" type="number" value="' + Number(q.maxVotes || 0) + '" min="0" oninput="updateMaxVotes(' + qi + ',this.value)" style="width:60px"> ' + t.maxVotesHint + '</div>';
         }
         html += '</div>';
       }
@@ -1408,9 +1517,14 @@ function copyQuestion(index) {
   revealQuestion(index + 1);
 }
 
-function toggleBatch(button) {
+function rememberBatch(index, text, open = true) {
+  batchDrafts.set(window._editQuestions[index], { text, open });
+}
+
+function toggleBatch(index, button) {
   const area = button.nextElementSibling;
   area.hidden = !area.hidden;
+  rememberBatch(index, area.querySelector('textarea').value, !area.hidden);
   if (!area.hidden) area.querySelector('textarea').focus();
 }
 
@@ -1424,7 +1538,9 @@ function addBatch(index, button) {
     if (!seen.has(line)) current.push(line);
     seen.add(line);
   }
-  options.splice(0, options.length, ...current);
+  options.length = 0;
+  for (const value of current) options.push(value);
+  batchDrafts.delete(window._editQuestions[index]);
   revealQuestion(index);
 }
 
@@ -1480,6 +1596,18 @@ async function saveItem(id) {
   const endsAt = timeField('endsAt');
   if (startsAt && endsAt && startsAt >= endsAt) return showToast(collectionLabels[adminLang].invalidSchedule);
   const questions = window._editQuestions;
+  const pending = questions.findIndex(q => q.type !== 'text' && batchDrafts.get(q)?.text.trim());
+  if (pending !== -1) {
+    const batch = $('questionsEditor').children[pending].querySelector('.batch');
+    batch.hidden = false;
+    batchDrafts.get(questions[pending]).open = true;
+    batch.querySelector('textarea').focus();
+    return showToast({
+      'zh-CN': '请先添加批量选项，或清空未使用的内容',
+      'zh-TW': '請先新增批次選項，或清空未使用的內容',
+      en: 'Add the pending options or clear the unused text first.'
+    }[adminLang]);
+  }
   if (!title) return showToast(t.title + ' ' + t.required);
   if (!questions.length) return showToast(t.minQuestions);
   if (!Number.isSafeInteger(ipLimit) || ipLimit < 0) return showToast(t.invalidLimit);
@@ -1506,11 +1634,12 @@ async function saveItem(id) {
   const password = $('editItemPwd').value;
   const extra = {};
   if (password || $('removePwd')?.checked) extra.changePassword = { id: item.id, password: password || null };
-  if (await saveData({ items }, extra)) closeModal();
+  if (await saveData({ items }, extra, item.id)) closeModal();
 }
 
 function closeModal() {
   $('editModal').classList.remove('show');
+  updateBackground();
   $('editModalContent').replaceChildren();
   window._editQuestions = [];
 }

@@ -6,7 +6,7 @@ const staticFiles = {
   '/admin/index.html': 'admin/index.html'
 };
 for (const file of ['index.html', 'select.html', 'vote.html', 'survey.html', '404.html',
-  'client.js', 'participant.js', 'collection.js', 'report.js', 'favicon.svg', 'robots.txt']) {
+  'ui.css', 'form.css', 'client.js', 'participant.js', 'collection.js', 'report.js', 'favicon.svg', 'robots.txt']) {
   staticFiles['/' + file] = file;
 }
 module.exports = { staticFiles };

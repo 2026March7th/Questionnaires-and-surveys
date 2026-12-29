@@ -1,12 +1,12 @@
 {
   "name": "survey-system",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "description": "问卷调查与投票系统",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
-    "test:browser": "node scripts/browser-smoke.js && node scripts/features-smoke.js && node scripts/progress-smoke.js && node scripts/editor-smoke.js && node scripts/schedule-smoke.js && node scripts/usability-smoke.js",
+    "test:browser": "node scripts/browser-smoke.js && node scripts/features-smoke.js && node scripts/progress-smoke.js && node scripts/editor-smoke.js && node scripts/schedule-smoke.js && node scripts/usability-smoke.js && node scripts/feedback-smoke.js && node scripts/directory-smoke.js",
     "bench:browser": "node scripts/performance-smoke.js"
   },
   "dependencies": {

@@ -59,6 +59,7 @@ runBrowser(async ({ context, read }) => {
   assert.equal(qrLoads, 2);
   await p.click('#dismissShare');
   await p.click('.item-card .details');
+  await p.waitForSelector('#refresh:enabled');
   await p.fill('#answerSearch', '上午');
   await p.route('**/api/admin/data', route => route.fulfill({ status: 503, json: { error: 'busy' } }), { times: 1 });
   await p.click('#refresh');

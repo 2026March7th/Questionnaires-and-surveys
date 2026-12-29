@@ -18,25 +18,25 @@ const messages = {
   'zh-CN': {
     remember: '在本标签页暂存答案和用户名，提交成功后清除', saved: '进度已暂存',
     restored: '已恢复上次作答进度', cannotSave: '当前浏览器无法暂存，请勿刷新页面',
-    optional: '选填', unselect: '再次点击可取消选择', missing: '请完成第 {0} 题',
+    missing: '请完成第 {0} 题',
     loading: '加载中…', network: '请求失败，请重试', input: '请输入', votes: '票',
-    duplicate: '该用户名已经提交过', limit: '最多可选 {0} 项', invalid: '请检查答案',
+    duplicate: '该用户名已经提交过', invalid: '请检查答案',
     stale: '项目已更新或授权已过期，请刷新页面', rate: '尝试次数过多，请稍后再试'
   },
   'zh-TW': {
     remember: '在本分頁暫存答案和使用者名稱，提交成功後清除', saved: '進度已暫存',
     restored: '已還原上次作答進度', cannotSave: '目前瀏覽器無法暫存，請勿重新整理',
-    optional: '選填', unselect: '再次點選可取消選擇', missing: '請完成第 {0} 題',
+    missing: '請完成第 {0} 題',
     loading: '載入中…', network: '請求失敗，請重試', input: '請輸入', votes: '票',
-    duplicate: '該用戶名已經提交過', limit: '最多可選 {0} 項', invalid: '請檢查答案',
+    duplicate: '該用戶名已經提交過', invalid: '請檢查答案',
     stale: '項目已更新或授權已過期，請重新整理', rate: '嘗試次數過多，請稍後再試'
   },
   en: {
     remember: 'Save answers and username in this tab until submitted', saved: 'Progress saved',
     restored: 'Progress restored', cannotSave: 'Unable to save in this browser. Keep this page open.',
-    optional: 'Optional', unselect: 'Select again to clear', missing: 'Please answer question {0}.',
+    missing: 'Please answer question {0}.',
     loading: 'Loading…', network: 'Request failed. Please try again.', input: 'Your answer', votes: 'votes',
-    duplicate: 'This username has already submitted a response.', limit: 'Select up to {0}', invalid: 'Check your answers.',
+    duplicate: 'This username has already submitted a response.', invalid: 'Check your answers.',
     stale: 'The form changed or access expired. Please refresh.', rate: 'Too many attempts. Please try again later.'
   }
 }[lang];
@@ -121,9 +121,31 @@ function errorText(error) {
   })[error.code] || messages.network;
 }
 
-function displayError(message, element = $('error')) {
+const errorBox = $('error');
+let invalidField;
+
+function displayError(message, element = errorBox) {
+  if (element === errorBox && invalidField) {
+    invalidField.removeAttribute('aria-invalid');
+    invalidField.removeAttribute('aria-errormessage');
+    invalidField = null;
+    actions.after(errorBox);
+  }
+  if (!message && !element.textContent) return;
   element.textContent = message;
   element.classList.toggle('show', !!message);
+}
+
+function fieldError(message, field, anchor = field) {
+  displayError('');
+  invalidField = field;
+  field.setAttribute('aria-invalid', 'true');
+  field.setAttribute('aria-errormessage', 'error');
+  anchor.after(errorBox);
+  field.focus({ preventScroll: true });
+  errorBox.textContent = message;
+  errorBox.classList.add('show');
+  errorBox.scrollIntoView({ block: 'nearest' });
 }
 
 function setBusy(value) {
@@ -241,6 +263,7 @@ function show(data) {
   if (item.requireUsername) {
     $('usernameField').style.display = 'block';
     $('usernameInput').placeholder = t.usernamePlaceholder;
+    $('usernameInput').oninput = () => { if (invalidField === $('usernameInput')) displayError(''); };
     $('usernameField').querySelector('label').textContent = t.usernameLabel;
   }
   setupProgress();
@@ -261,10 +284,6 @@ function show(data) {
   }
 }
 
-function isOther(label) {
-  return /^(?:其他|其它|other)[:：]?$/i.test(label.trim());
-}
-
 function renderQuestion(q, index) {
   const box = document.createElement('div');
   box.className = isVote ? 'vote-item' : 'question';
@@ -275,14 +294,11 @@ function renderQuestion(q, index) {
       '</div><div class="vote-item-text">' + title + '</div></div>' :
     '<div class="question-num" id="pageIndicator">' + t.page.replace('{0}', index + 1).replace('{1}', item.questions.length) +
       '</div><h2 class="question-text" aria-describedby="pageIndicator">' + title + '</h2>';
-  const hints = [];
-  if (q.required === false) hints.push(messages.optional);
-  if (q.type === 'single' && q.required === false) hints.push(messages.unselect);
-  if (q.type === 'multiple' && q.maxVotes > 0) hints.push(messages.limit.replace('{0}', q.maxVotes));
-  if (hints.length) {
+  const hintText = choiceHint(q, lang);
+  if (hintText) {
     const hint = document.createElement('div');
     hint.className = 'question-hint';
-    hint.textContent = hints.join(' · ');
+    hint.textContent = hintText;
     box.append(hint);
   }
   const input = document.createElement(q.type === 'text' ? 'textarea' : 'input');
@@ -310,9 +326,10 @@ function renderQuestion(q, index) {
   const picked = new Set(multiple ? answers[q.id] : []);
   const selected = i => multiple ? picked.has(i) : answers[q.id] === i;
   const otherOptions = new Set();
+  const buttons = [];
 
   function updateChoice(i) {
-    const button = choices.children[i];
+    const button = buttons[i];
     const on = selected(i);
     button.classList.toggle('selected', on);
     button.setAttribute('aria-pressed', String(on));
@@ -344,7 +361,7 @@ function renderQuestion(q, index) {
           list.splice(list.indexOf(i), 1);
           picked.delete(i);
         } else if (isVote && q.maxVotes > 0 && list.length >= q.maxVotes) {
-          return displayError(messages.limit.replace('{0}', q.maxVotes));
+          return fieldError(choiceMessages[lang].full.replace('{0}', q.maxVotes), button);
         } else {
           list.push(i);
           picked.add(i);
@@ -361,6 +378,7 @@ function renderQuestion(q, index) {
       saveProgress();
       if (selected(i) && isOther(option)) input.focus();
     };
+    buttons.push(button);
     choices.append(button);
     updateChoice(i);
   });
@@ -387,7 +405,9 @@ function answered(q) {
 function nextQuestion() {
   if (busy) return;
   const q = item.questions[currentQ];
-  if (q.required !== false && !answered(q)) return displayError(t.errorRequired);
+  if (q.required !== false && !answered(q)) {
+    return fieldError(t.errorRequired, area.querySelector('.option, .text-input'), area.querySelector('.question-text'));
+  }
   if (currentQ === item.questions.length - 1) return submitAnswers();
   currentQ++;
   renderStep();
@@ -407,9 +427,9 @@ function submitVote() {
   const missing = item.questions.findIndex(q => q.required !== false && !answered(q));
   if (missing !== -1) {
     const first = area.children[missing].querySelector('button');
-    first.focus();
     first.scrollIntoView({ block: 'center' });
-    return displayError(messages.missing.replace('{0}', missing + 1));
+    return fieldError(messages.missing.replace('{0}', missing + 1), first,
+      area.children[missing].querySelector('.vote-item-header'));
   }
   if (!item.questions.some(answered)) return displayError(t.errorRequired);
   return submitAnswers();
@@ -419,8 +439,8 @@ async function submitAnswers() {
   if (busy) return;
   const username = $('usernameInput').value.trim();
   if (item.requireUsername && !username) {
-    $('usernameInput').focus();
-    return displayError(t.usernameRequired);
+    $('usernameInput').scrollIntoView({ block: 'center' });
+    return fieldError(t.usernameRequired, $('usernameInput'));
   }
   displayError('');
   saveProgress();
@@ -436,7 +456,10 @@ async function submitAnswers() {
     if (isVote && saved.stats) renderResults(saved.stats, false);
     else notice(t.thanks, true);
   } catch (error) {
-    displayError(errorText(error));
+    if (error.code === 'DUPLICATE_USERNAME' || error.code === 'USERNAME_REQUIRED') {
+      setBusy(false);
+      fieldError(errorText(error), $('usernameInput'));
+    } else displayError(errorText(error));
   } finally {
     setBusy(false);
   }

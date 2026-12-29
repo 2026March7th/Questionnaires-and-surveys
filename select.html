@@ -56,9 +56,12 @@
   .state.waiting { color: #885414; }
   .item-arrow { display: flex; flex: none; color: var(--muted); }
   .empty, .no-results {
-    font-size: 15px; color: var(--muted); padding: 48px 16px;
+    font-size: 15px; color: var(--muted); padding: 32px 16px; background: var(--paper);
     border: 1px dashed #b6c9c0; border-radius: 15px; text-align: center;
   }
+  .no-results svg { display: block; margin: 0 auto 10px; color: var(--accent); }
+  #resetFilters { margin-top: 14px; padding: 9px 15px; background: var(--tint); color: var(--strong); border: 0; border-radius: 9px; font-weight: 600; }
+  #resetFilters:hover { background: #d4e9de; }
   @media (max-width: 550px) {
     main { width: calc(100% - 28px); padding: 16px 0 36px; }
     h1 { margin-top: 24px; }
@@ -96,7 +99,11 @@
   <div id="listWarning" role="status" hidden></div>
   <div class="item-list" id="itemList" tabindex="-1"></div>
   <nav class="page-nav" id="projectPager" hidden></nav>
-  <div class="no-results" id="noResults" role="status" style="display:none"></div>
+  <div class="no-results" id="noResults" hidden>
+    <svg aria-hidden="true" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6"/></svg>
+    <p id="noMatch" role="status"></p>
+    <button type="button" id="resetFilters"></button>
+  </div>
   <div class="empty" id="emptyMsg" role="status"></div>
 </main>
 
@@ -109,39 +116,51 @@ var T = {
   'en': { title: 'Surveys and polls', subtitle: 'Search by name or ID, or filter by what’s open.', empty: 'No surveys or votes available', search: 'Search by keyword or ID', noResults: 'No matching items', survey: 'Survey', vote: 'Vote', questions: 'questions', unknown: 'Unknown', back: 'Choose language' }
 };
 
-const t = T[lang];
-const loading = { 'zh-CN': '加载中…', 'zh-TW': '載入中…', en: 'Loading…' }[lang];
-const failed = { 'zh-CN': '加载失败，请刷新重试', 'zh-TW': '載入失敗，請重新整理', en: 'Could not load items. Please refresh.' }[lang];
-document.title = t.title;
-$('langSelect').setAttribute('aria-label', t.back);
-$('searchInput').setAttribute('aria-label', t.search);
-$('emptyMsg').textContent = loading;
-$('emptyMsg').style.display = 'block';
-$('backLink').href = 'index.html?lang=' + lang;
-document.getElementById('langSelect').value = lang;
-document.getElementById('selTitle').textContent = t.title;
-document.getElementById('selSubtitle').textContent = t.subtitle;
-document.getElementById('backLink').textContent = t.back;
-document.getElementById('searchInput').placeholder = t.search;
-document.getElementById('noResults').textContent = t.noResults;
+Object.assign(T['zh-CN'], { loading: '加载中…', failed: '加载失败，请刷新重试', reload: '刷新', retry: '重试', reset: '清除搜索和筛选' });
+Object.assign(T['zh-TW'], { loading: '載入中…', failed: '載入失敗，請重新整理', reload: '重新整理', retry: '重試', reset: '清除搜尋和篩選' });
+Object.assign(T.en, { loading: 'Loading…', failed: 'Could not load items. Please refresh.', reload: 'Refresh', retry: 'Retry', reset: 'Clear search and filters' });
+let locale = lang;
+let t = T[locale];
 
-function changeLang(l) {
-  window.location.href = 'select.html?lang=' + l;
+function changeLang(value) {
+  const url = new URL(location.href);
+  url.searchParams.set('lang', value);
+  history.replaceState(history.state, '', url);
+  locale = value;
+  t = T[locale];
+  renderLabels();
+  filterItems();
+}
+
+function renderLabels() {
+  document.documentElement.lang = locale;
+  document.title = $('selTitle').textContent = t.title;
+  $('selSubtitle').textContent = t.subtitle;
+  $('langSelect').value = locale;
+  $('langSelect').setAttribute('aria-label', t.back);
+  $('backLink').href = 'index.html?lang=' + locale;
+  $('backLink').textContent = t.back;
+  $('searchInput').placeholder = t.search;
+  $('searchInput').setAttribute('aria-label', t.search);
+  $('noMatch').textContent = t.noResults;
+  $('resetFilters').textContent = t.reset;
+  for (const button of $('filters').children) {
+    const key = button.dataset.filter;
+    button.textContent = collectionLabels[locale][key] || t[key];
+  }
+  renderStatus();
 }
 
 // ============ 数据加载 ============
-var typeNames = { survey: t.survey, vote: t.vote };
 var surveyIcon = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 10h6M9 14h6M9 6h6"/></svg>';
 var voteIcon = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2"/><path d="M12 12v5"/><path d="M9 15l3 3 3-3"/></svg>';
 var arrowIcon = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>';
 
 let allItems = null;
-const labels = collectionLabels[lang];
 const pager = projectPager($('itemList'), $('projectPager'), filterItems);
 let selectedType = 'all';
 for (const key of ['all', 'open', 'survey', 'vote']) {
   const button = document.createElement('button');
-  button.textContent = labels[key] || t[key];
   button.dataset.filter = key;
   button.setAttribute('aria-pressed', String(selectedType === key));
   button.onclick = () => {
@@ -153,6 +172,12 @@ for (const key of ['all', 'open', 'survey', 'vote']) {
   $('filters').append(button);
 }
 
+$('resetFilters').onclick = () => {
+  $('searchInput').value = '';
+  $('filters').firstElementChild.click();
+  $('searchInput').focus();
+};
+
 function filterItems() {
   if (!allItems) return;
   const query = $('searchInput').value.trim().toLowerCase();
@@ -161,12 +186,11 @@ function filterItems() {
     return !query || [item.title, item.description, item.shortId].some(value => value?.toLowerCase().includes(query));
   });
   const visible = pager.slice(items);
-  $('emptyMsg').style.display = allItems.length ? 'none' : 'block';
-  $('noResults').style.display = allItems.length && !items.length ? 'block' : 'none';
+  $('noResults').hidden = !allItems.length || !!items.length;
   $('itemList').innerHTML = visible.map(item => {
-    const href = escHtml(participationLink(item, lang));
-    const questions = lang === 'en' && item.questionCount === 1 ? 'question' : t.questions;
-    const meta = [typeNames[item.type] || t.unknown, item.questionCount + ' ' + questions];
+    const href = escHtml(participationLink(item, locale));
+    const questions = locale === 'en' && item.questionCount === 1 ? 'question' : t.questions;
+    const meta = [t[item.type] || t.unknown, item.questionCount + ' ' + questions];
     if (item.shortId) meta.push('ID ' + item.shortId);
     return '<a class="item-card" href="' + href + '">' +
       '<div class="item-icon ' + escHtml(item.type) + '">' + (item.type === 'survey' ? surveyIcon : voteIcon) + '</div>' +
@@ -174,7 +198,7 @@ function filterItems() {
         '<div class="item-name">' + escHtml(item.title) + '</div>' +
         '<div class="item-desc">' + escHtml(item.description || '') + '</div>' +
         '<div class="metadata"><span class="state' + (item.state === 'open' ? '' : ' waiting') + '">' +
-          escHtml(stateLabel(item)) + (item.hasPassword ? ' · ' + labels.locked : '') + '</span>' +
+          escHtml(stateLabel(item, locale)) + (item.hasPassword ? ' · ' + collectionLabels[locale].locked : '') + '</span>' +
           '<span class="item-meta">' + escHtml(meta.join(' · ')) + '</span></div>' +
       '</div><div class="item-arrow">' + arrowIcon + '</div>' +
     '</a>';
@@ -182,44 +206,57 @@ function filterItems() {
 }
 
 const reloadButton = $('reloadItems');
-const reloadLabel = { 'zh-CN': '刷新', 'zh-TW': '重新整理', en: 'Refresh' }[lang];
-const retryLabel = { 'zh-CN': '重试', 'zh-TW': '重試', en: 'Retry' }[lang];
+let failed = false;
 let boundaryTimer;
+let deadline = Infinity;
+let retried = false;
+
+function renderStatus() {
+  reloadButton.textContent = reloadButton.disabled ? t.loading : failed ? t.retry : t.reload;
+  $('listWarning').hidden = !failed || !allItems;
+  $('listWarning').textContent = t.failed;
+  $('emptyMsg').hidden = !!allItems?.length;
+  $('emptyMsg').textContent = allItems ? t.empty : failed ? t.failed : t.loading;
+}
+
 async function refreshList() {
   if (reloadButton.disabled) return;
   reloadButton.disabled = true;
-  reloadButton.textContent = loading;
+  failed = false;
+  renderStatus();
   $('itemList').setAttribute('aria-busy', 'true');
   clearTimeout(boundaryTimer);
   try {
     const data = await api('items');
     if (!Array.isArray(data.items)) throw new Error();
     allItems = data.items;
-    $('listWarning').hidden = true;
-    $('emptyMsg').textContent = t.empty;
-    reloadButton.textContent = reloadLabel;
     filterItems();
     let next = Infinity;
     for (const item of allItems) {
       const boundary = item.state === 'scheduled' ? item.startsAt : item.state === 'open' ? item.endsAt : null;
       if (boundary) next = Math.min(next, Date.parse(boundary));
     }
-    if (Number.isFinite(next) && Number.isFinite(data.serverTime)) {
-      boundaryTimer = setTimeout(refreshList, Math.min(2147483647, Math.max(1000, next - data.serverTime + 100)));
-    }
+    // 用服务器时间计算间隔。手动刷新失败时沿用上次成功取得的起止时间。
+    deadline = Number.isFinite(data.serverTime) ? performance.now() + Math.max(1000, next - data.serverTime + 100) : Infinity;
+    retried = false;
   } catch {
-    reloadButton.textContent = retryLabel;
-    if (!allItems) $('emptyMsg').textContent = failed;
-    else {
-      $('listWarning').textContent = failed;
-      $('listWarning').hidden = false;
-    }
+    failed = true;
   } finally {
+    const delay = deadline - performance.now();
+    if (Number.isFinite(delay) && delay > 0) {
+      boundaryTimer = setTimeout(refreshList, Math.min(2147483647, delay));
+    } else if (failed && delay <= 0 && !retried) {
+      retried = true;
+      boundaryTimer = setTimeout(refreshList, 5000);
+    }
     $('itemList').setAttribute('aria-busy', 'false');
     reloadButton.disabled = false;
+    renderStatus();
   }
 }
 reloadButton.onclick = refreshList;
+renderLabels();
+window.addEventListener('online', () => { if (failed) refreshList(); });
 window.addEventListener('pageshow', event => { if (event.persisted) refreshList(); });
 refreshList();
 </script>

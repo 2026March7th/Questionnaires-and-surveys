@@ -74,7 +74,12 @@ input.other-input:not(.show) { display: none; }
 .remember input { width: 16px; height: 16px; margin: 2px 0; flex: none; }
 #progressNote { display: block; color: var(--active); padding-left: 24px; }
 .error:not(.modal-icon) { display: none; }
-.error.show { display: block; margin-top: 12px; color: var(--error); font-size: 14px; }
+.error.show {
+  display: block; margin-top: 10px; padding: 9px 12px; border-left: 3px solid var(--error);
+  background: #fff3ef; color: var(--error); font-size: 14px; scroll-margin: 24px;
+}
+.candidates .error.show { margin: 0; }
+input[aria-invalid=true], textarea[aria-invalid=true] { border-color: var(--error); }
 #pwdGate, .modal { max-width: 440px; }
 .pwd-gate h1 { margin-bottom: 20px; font-size: 23px; }
 #pwdGateBtn { width: 100%; margin-top: 18px; }

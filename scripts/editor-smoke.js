@@ -22,6 +22,12 @@ runBrowser(async ({ context, read }) => {
   await admin.selectOption('#editType', 'vote');
   await admin.selectOption('#editType', 'survey');
   assert.equal(await admin.inputValue('.question-editor select'), 'text');
+  await admin.locator('#startsAt').evaluate(input => { input.value = '10000-01-01T00:00'; });
+  await admin.click('#saveItemBtn');
+  assert.match(await admin.innerText('#toast'), /有效的本地日期/);
+  assert.equal(await admin.evaluate(() => document.activeElement.id), 'startsAt');
+  assert.equal(read().items[0].startsAt, null);
+  await admin.fill('#startsAt', '');
   await admin.fill('#responseLimit', '3.5');
   await admin.click('#saveItemBtn');
   assert.ok(await admin.isVisible('#editModal'));

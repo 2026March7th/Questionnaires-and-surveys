@@ -51,6 +51,7 @@ runBrowser(async ({ context, read, baseURL }) => {
   console.log('备份文件下载、带 BOM 的 JSON 预检、无效导入拦截、二次确认与恢复通过');
 
   await admin.click('.item-card .details');
+  await admin.waitForSelector('#refresh:enabled');
   assert.equal(await admin.locator('.result-card').count(), 20);
   assert.match(await admin.innerText('#breakdown'), /20 · 95.2%/);
   await admin.locator('#pager button').last().click();

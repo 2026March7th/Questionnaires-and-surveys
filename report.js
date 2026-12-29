@@ -4,6 +4,7 @@
 function answerText(q, input) {
   if (input == null) return '';
   if (q.type === 'text') return String(input);
+  if (typeof input === 'number') return q.options[input] || '';
   const value = input?.value ?? input;
   const choices = Array.isArray(value) ? value : [value];
   const labels = choices.map(i => q.options[i]).filter(Boolean);
@@ -14,8 +15,14 @@ function filterResponses(item, query) {
   const needle = query.trim().toLowerCase();
   if (!needle) return item.results;
   const matches = text => text?.toLowerCase().includes(needle);
+  // 仅在本轮搜索内复用相同单选项的匹配结果。带补充文字的答案仍按完整显示文本搜索。
+  const hits = item.questions.map(q => q.type === 'single' && q.options.length < item.results.length
+    ? q.options.map(matches) : null);
   return item.results.filter(row => matches(row.id) || matches(row.username) ||
-    item.questions.some(q => matches(answerText(q, row.answers[q.id]))));
+    item.questions.some((q, i) => {
+      const input = row.answers[q.id];
+      return hits[i] && typeof input === 'number' ? hits[i][input] : matches(answerText(q, input));
+    }));
 }
 
 function questionReport(q, rows) {
@@ -26,6 +33,11 @@ function questionReport(q, rows) {
     if (input == null) continue;
     if (q.type === 'text') {
       if (input.trim()) answered++;
+      continue;
+    }
+    if (typeof input === 'number') {
+      answered++;
+      counts[input]++;
       continue;
     }
     const value = input?.value ?? input;

@@ -76,6 +76,7 @@ runBrowser(async ({ context }) => {
     await page.fill(search, '');
   }
   await page.click('.item-card .details');
+  await page.waitForSelector('#refresh:enabled');
   stats.report = await measure(page, '#answerSearch', '.result-card', ['上', '上午', 'r2', 'r20', '不存在', '']);
   assert.match(await page.innerText('#answerCount'), /3000 \/ 3000/);
   const item = {

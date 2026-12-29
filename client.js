@@ -10,21 +10,21 @@ const collectionLabels = {
     draft: '草稿', open: '收集中', scheduled: '尚未开始', ended: '已截止', full: '名额已满',
     closed: '已暂停', starts: '开始', ends: '截止', locked: '需要密码', all: '全部',
     status: '收集状态', capacity: '总份数上限（0 为不限）', schedule: '起止时间可留空，按本地时间显示',
-    invalidSchedule: '截止时间必须晚于开始时间', share: '复制链接', duplicate: '复制为草稿',
+    invalidDate: '请填写有效的本地日期和时间', invalidSchedule: '截止时间必须晚于开始时间', share: '复制链接', duplicate: '复制为草稿',
     copyTitle: '副本', copiedLink: '参与链接已复制', backToList: '返回项目列表'
   },
   'zh-TW': {
     draft: '草稿', open: '收集中', scheduled: '尚未開始', ended: '已截止', full: '名額已滿',
     closed: '已暫停', starts: '開始', ends: '截止', locked: '需要密碼', all: '全部',
     status: '收集狀態', capacity: '總份數上限（0 為不限）', schedule: '起止時間可留空，按當地時間顯示',
-    invalidSchedule: '截止時間必須晚於開始時間', share: '複製連結', duplicate: '複製為草稿',
+    invalidDate: '請填寫有效的當地日期和時間', invalidSchedule: '截止時間必須晚於開始時間', share: '複製連結', duplicate: '複製為草稿',
     copyTitle: '副本', copiedLink: '參與連結已複製', backToList: '返回項目列表'
   },
   en: {
     draft: 'Draft', open: 'Open', scheduled: 'Not started', ended: 'Ended', full: 'Full',
     closed: 'Paused', starts: 'Starts', ends: 'Ends', locked: 'Password required', all: 'All',
     status: 'Collection status', capacity: 'Response limit (0 for unlimited)', schedule: 'Optional dates in your local time',
-    invalidSchedule: 'End time must be later than start time.', share: 'Copy link', duplicate: 'Duplicate as draft',
+    invalidDate: 'Enter a valid local date and time.', invalidSchedule: 'End time must be later than start time.', share: 'Copy link', duplicate: 'Duplicate as draft',
     copyTitle: 'Copy', copiedLink: 'Participation link copied', backToList: 'Back to list'
   }
 };
@@ -105,4 +105,24 @@ function projectPager(list, pager, render) {
       return items.slice(page * size, (page + 1) * size);
     }
   };
+}
+
+// 参与页与管理预览使用相同的选项提示。
+function isOther(label) {
+  return /^(?:其他|其它|other)[:：]?$/i.test(label.trim());
+}
+
+const choiceMessages = {
+  'zh-CN': { optional: '选填', unselect: '再次点击可取消选择', limit: '最多可选 {0} 项', full: '最多可选 {0} 项，请先取消一项。', other: '请填写其他内容' },
+  'zh-TW': { optional: '選填', unselect: '再次點選可取消選擇', limit: '最多可選 {0} 項', full: '最多可選 {0} 項，請先取消一項。', other: '請填寫其他內容' },
+  en: { optional: 'Optional', unselect: 'Select again to clear', limit: 'Select up to {0}', full: 'Limit reached. Clear a selection to choose another.', other: 'Please specify' }
+};
+
+function choiceHint(question, locale) {
+  const text = choiceMessages[locale];
+  const hints = [];
+  if (question.required === false) hints.push(text.optional);
+  if (question.type === 'single' && question.required === false) hints.push(text.unselect);
+  if (question.type === 'multiple' && question.maxVotes > 0) hints.push(text.limit.replace('{0}', question.maxVotes));
+  return hints.join(' · ');
 }

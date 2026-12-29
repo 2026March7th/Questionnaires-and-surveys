@@ -74,6 +74,7 @@ try {
   }
   await admin.reload();
   await admin.click('.item-card .details');
+  await admin.waitForSelector('#refresh:enabled');
   assert.equal(await admin.locator('.result-card').count(), 1);
   assert.match(await admin.innerText('.answer-row'), /第 0 次/);
   await admin.click('[data-i18n=logout]');

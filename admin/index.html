@@ -168,7 +168,12 @@ body.dialog-open{overflow:hidden}
 #previewDialog fieldset{min-width:0;padding:14px 12px;margin:16px 0;border:1px solid var(--line);border-radius:8px;font-size:14px}
 #previewDialog fieldset label{display:flex;align-items:start;gap:10px;line-height:1.6;padding:6px 0}
 #previewDialog input{margin-top:5px;flex-shrink:0}
-#previewDialog textarea{width:100%;padding:8px;font:inherit}
+#previewDialog textarea,#previewDialog .preview-other{width:100%;padding:10px 12px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:8px}
+#previewDialog .preview-head{display:flex;justify-content:space-between;align-items:start;gap:12px}
+#previewDialog .preview-head button{flex:none}
+#previewDialog label{cursor:pointer}
+#previewDialog label:has(:checked){color:var(--accent);font-weight:600}
+#previewDialog .preview-limit{color:var(--error);background:#fff3ef;padding:6px 10px;border-radius:6px}
 .modal-actions{flex-wrap:wrap}
 .section-title>span:first-child{margin-right:auto}
 .section-title .btn,.item-actions .btn{min-height:36px}
@@ -281,7 +286,7 @@ body.dialog-open{overflow:hidden}
     <div class="section">
       <div class="section-title"><span data-i18n="results">查看结果</span><button class="btn btn-sm" id="refresh" data-i18n="refresh" onclick="refreshData()">刷新</button></div>
       <div class="form-group">
-        <select id="resultItemSelect" onchange="loadResults(); refreshData()">
+        <select id="resultItemSelect" onchange="openReport(this.value)">
           <option value="">-- 选择项目 --</option>
         </select>
       </div>
@@ -360,7 +365,7 @@ var T = {
     newSurvey: '+ 新建问卷', newVote: '+ 新建投票', selectItem: '-- 选择项目 --',
     editItem: '编辑项目', createItem: '新建项目', save: '保存', cancel: '取消', delete: '删除',
     title: '标题', description: '描述（可选）', type: '类型', survey: '问卷', vote: '投票',
-    questions: '题目', addQuestion: '+ 添加题目', single: '单选', multiple: '多选', text: '填空',
+    questions: '题目', noQuestions: '还没有题目，点击下方按钮添加第一题。', addQuestion: '+ 添加题目', single: '单选', multiple: '多选', text: '填空',
     option: '选项', addOption: '+ 添加选项', required: '必答',
     ipLimit: 'IP限制次数（0=不限制）', clearResults: '清空结果', clearAllResults: '清空此项目所有结果',
     confirmDelete: '确定要删除此项目吗？', confirmClear: '确定要清空所有结果吗？',
@@ -447,7 +452,7 @@ var T = {
     newSurvey: '+ 新增問卷', newVote: '+ 新增投票', selectItem: '-- 選擇項目 --',
     editItem: '編輯項目', createItem: '新增項目', save: '儲存', cancel: '取消', delete: '刪除',
     title: '標題', description: '描述（可選）', type: '類型', survey: '問卷', vote: '投票',
-    questions: '題目', addQuestion: '+ 新增題目', single: '單選', multiple: '多選', text: '填空',
+    questions: '題目', noQuestions: '還沒有題目，點選下方按鈕新增第一題。', addQuestion: '+ 新增題目', single: '單選', multiple: '多選', text: '填空',
     option: '選項', addOption: '+ 新增選項', required: '必答',
     ipLimit: 'IP限制次數（0=不限制）', clearResults: '清空結果', clearAllResults: '清空此項目所有結果',
     confirmDelete: '確定要刪除此項目嗎？', confirmClear: '確定要清空所有結果嗎？',
@@ -534,7 +539,7 @@ var T = {
     newSurvey: '+ New Survey', newVote: '+ New Vote', selectItem: '-- Select item --',
     editItem: 'Edit Item', createItem: 'New Item', save: 'Save', cancel: 'Cancel', delete: 'Delete',
     title: 'Title', description: 'Description (optional)', type: 'Type', survey: 'Survey', vote: 'Vote',
-    questions: 'Questions', addQuestion: '+ Add Question', single: 'Single Choice', multiple: 'Multiple Choice', text: 'Text',
+    questions: 'Questions', noQuestions: 'Use the button below to add your first question.', addQuestion: '+ Add Question', single: 'Single Choice', multiple: 'Multiple Choice', text: 'Text',
     option: 'Option', addOption: '+ Add Option', required: 'Required',
     ipLimit: 'IP Limit (0 = unlimited)', clearResults: 'Clear Results', clearAllResults: 'Clear All Results',
     confirmDelete: 'Are you sure you want to delete this item?', confirmClear: 'Are you sure you want to clear all results?',
@@ -801,7 +806,7 @@ async function refreshData() {
     renderPanel(data);
     return true;
   } catch (error) {
-    showToast(explain(error));
+    if (sequence === refreshSequence) showToast(explain(error));
     return false;
   } finally {
     if (sequence === refreshSequence) {
@@ -1159,8 +1164,7 @@ function renderItemsList(revealId) {
     card.querySelector('.item-actions button').onclick = () => showItemEditor(item);
     const details = card.querySelector('.details');
     if (details) details.onclick = () => {
-      $('resultItemSelect').value = item.id;
-      loadResults();
+      openReport(item.id);
       $('resultItemSelect').scrollIntoView({ block: 'center' });
     };
     const share = card.querySelector('.share');
@@ -1184,10 +1188,17 @@ function renderItemsList(revealId) {
 
 let resultView = { id: null, query: '', page: 0, details: true };
 
+function openReport(id) {
+  $('resultItemSelect').value = id;
+  loadResults();
+  if (id) refreshData();
+}
+
 function loadResults() {
   const container = $('resultsContainer');
   const item = allItems.find(i => i.id === $('resultItemSelect').value);
-  container.replaceChildren();
+  // 刷新期间允许输入。同一项目复用搜索框，保留选区、光标和输入法状态。
+  if (!item?.results?.length || resultView.id !== item.id) container.replaceChildren();
   if (resultView.id !== item?.id) resultView = { id: item?.id, query: '', page: 0, details: true };
   if (!item) return;
   if (!item.results?.length) {
@@ -1195,24 +1206,42 @@ function loadResults() {
     container.innerHTML = '<div class="empty">' + t.noResults + '</div>';
     return;
   }
-  container.innerHTML = '<div class="report-bar form-group"><input type="search" id="answerSearch">' +
-    '<span id="answerCount" aria-live="polite"></span><button id="saveCSV" class="btn btn-sm">' + t.csv +
-    '</button></div><details id="summary"><summary>' + t.summary + '</summary><div id="breakdown"></div></details>' +
-    '<div id="answerCards"></div><div class="report-foot"><div id="pager"></div>' +
-    '<button id="clearResults" class="btn btn-danger btn-sm">' + t.clearProject + '</button></div>';
+  if (!$('answerSearch')) {
+    container.innerHTML = '<div class="report-bar form-group"><input type="search" id="answerSearch">' +
+      '<span id="answerCount" aria-live="polite"></span><button id="saveCSV" class="btn btn-sm"></button></div>' +
+      '<details id="summary"><summary></summary><div id="breakdown"></div></details>' +
+      '<div id="answerCards"></div><div class="report-foot"><div id="pager"></div>' +
+      '<button id="clearResults" class="btn btn-danger btn-sm"></button></div>';
+    $('answerSearch').value = resultView.query;
+    $('summary').open = resultView.details;
+  }
   const input = $('answerSearch');
   input.placeholder = t.findAnswer;
   input.setAttribute('aria-label', t.findAnswer);
-  input.value = resultView.query;
-  $('summary').open = resultView.details;
-  $('summary').ontoggle = event => { if (event.target.isConnected) resultView.details = event.target.open; };
+  $('saveCSV').textContent = t.csv;
+  $('clearResults').textContent = t.clearProject;
+  const summary = $('summary');
+  summary.querySelector('summary').textContent = t.summary;
+  summary.ontoggle = () => {
+    if (!summary.isConnected || summary.open === resultView.details) return;
+    resultView.details = summary.open;
+    renderSummary();
+  };
   let rows;
   function render() {
     rows = filterResponses(item, resultView.query).slice().reverse();
     $('answerCount').textContent = rows.length + ' / ' + item.results.length + ' ' + t.responses;
     $('saveCSV').disabled = rows.length === 0;
-    $('summary').hidden = rows.length === 0;
-    $('breakdown').innerHTML = rows.length ? item.questions.map(q => {
+    summary.hidden = rows.length === 0;
+    renderSummary();
+    renderPage();
+  }
+  function renderSummary() {
+    if (!summary.open || !rows.length) {
+      $('breakdown').replaceChildren();
+      return;
+    }
+    $('breakdown').innerHTML = item.questions.map(q => {
       const { answered, skipped, counts } = questionReport(q, rows);
       const options = counts.map((count, index) => {
         const pct = answered ? Math.round(count * 1000 / answered) / 10 : 0;
@@ -1222,8 +1251,7 @@ function loadResults() {
       return '<section><h4>' + escHtml(q.text) + '</h4><small>' + t.answered + ' ' + answered + ' · ' +
         t.skipped + ' ' + skipped + '</small>' + options +
         (q.type === 'multiple' ? '<small>' + t.multiHint + '</small>' : '') + '</section>';
-    }).join('') : '';
-    renderPage();
+    }).join('');
   }
   function renderPage() {
     const size = 20;
@@ -1262,7 +1290,11 @@ function loadResults() {
   };
   $('saveCSV').onclick = () => downloadFile(item.shortId + '-' + dateStamp() + '.csv',
     responseCSV(item, rows, ['ID', t.submitted, t.csvUser]), 'text/csv');
+  // 弹窗显示的是本次渲染的份数，刷新返回的新快照不能替用户确认。
+  const revision = cached.revision;
   $('clearResults').onclick = () => requireVerify(async verification => {
+    const current = allItems.find(i => i.id === item.id);
+    if (cached?.revision !== revision || current?.results?.length !== item.results.length) return showToast(t.stale);
     if (await saveData({}, { operation: 'clear', clearId: item.id, verification })) showToast(t.clearResults);
   }, t.confirmClear + ' ' + item.title + ' (' + item.results.length + ' ' + t.responses + ')');
   render();
@@ -1396,14 +1428,15 @@ function toggleShowResultsAfter() {
 
 // 暂存未应用的批量文本，只随当前题目对象存在，不进入备份、提交和复制内容。
 const batchDrafts = new WeakMap();
-const switchedText = new WeakSet();
+const switchedText = new WeakMap();
 function changeEditType(type) {
     $('undoRemoval').hidden = true;
     window._editType = type;
     if (type === 'vote') {
       for (const q of window._editQuestions) {
         if (q.type === 'text') {
-          switchedText.add(q);
+          // 填空题可能保留着之前的选项。暂时改成投票时，不覆盖这些草稿。
+          switchedText.set(q, q.options);
           q.type = 'single';
           q.options = ['', ''];
         }
@@ -1412,7 +1445,9 @@ function changeEditType(type) {
       for (const q of window._editQuestions) {
         if (switchedText.has(q) && q.type === 'single' && !q.options.some(v => v.trim())) {
           q.type = 'text';
-          delete q.options;
+          const options = switchedText.get(q);
+          if (options) q.options = options;
+          else delete q.options;
         }
         switchedText.delete(q);
       }
@@ -1436,7 +1471,7 @@ function changeEditType(type) {
     var container = document.getElementById('questionsEditor');
     var qs = window._editQuestions || [];
     var isVote = window._editType === 'vote';
-    if (qs.length === 0) { container.innerHTML = '<div class="empty">' + t.noItems + '</div>'; return; }
+    if (qs.length === 0) { container.innerHTML = '<div class="empty">' + t.noQuestions + '</div>'; return; }
     container.innerHTML = qs.map(function(q, qi) {
       var html = '<div class="question-editor">';
       html += '<div class="qe-header">';
@@ -1547,20 +1582,57 @@ function addBatch(index, button) {
 function previewQuestions() {
   const dialog = $('previewDialog');
   const questions = window._editQuestions;
+  const vote = window._editType === 'vote';
   if (!questions.length) return showToast(t.minQuestions);
   const fields = questions.map((q, i) => {
-    const input = q.type === 'text' ? '<textarea rows="3"></textarea>' :
-      (q.options || []).map(option => '<label><input type="' + (q.type === 'multiple' ? 'checkbox' : 'radio') +
-        '" name="preview-' + i + '">' + escHtml(option) + '</label>').join('');
+    const hint = choiceHint(vote ? q : { ...q, maxVotes: 0 }, adminLang);
+    const input = q.type === 'text' ? '<textarea rows="3" aria-label="' + escHtml(q.text) + '"></textarea>' :
+      (q.options || []).map((option, oi) => '<label><input type="' + (q.type === 'multiple' ? 'checkbox' : 'radio') +
+        '" name="preview-' + i + '" value="' + oi + '">' + escHtml(option) + '</label>').join('');
+    const other = choiceMessages[adminLang].other;
+    const extra = q.type !== 'text' && q.options?.some(isOther) ?
+      '<input type="text" class="preview-other" placeholder="' + other + '" aria-label="' + other + '" hidden>' : '';
     return '<fieldset><legend>' + (i + 1) + '. ' + escHtml(q.text) + (q.required === false ? '' : ' *') +
-      '</legend>' + input + '</fieldset>';
+      '</legend>' + (hint ? '<p>' + hint + '</p>' : '') + input + extra + '</fieldset>';
   });
-  dialog.innerHTML = '<h3 id="previewTitle">' + escHtml($('editTitle').value || t.previewQ) +
-    '</h3><p>' + t.practice + '</p><p>' + escHtml($('editDesc').value) + '</p>' +
-    fields.join('') + '<button class="btn btn-primary">' + t.dismiss + '</button>';
+  dialog.innerHTML = '<div class="preview-head"><h3 id="previewTitle">' + escHtml($('editTitle').value || t.previewQ) +
+    '</h3><button class="btn btn-sm">' + t.dismiss + '</button></div><p>' + t.practice +
+    '</p><p>' + escHtml($('editDesc').value) + '</p>' + fields.join('');
+  dialog.querySelectorAll('fieldset').forEach((field, index) => {
+    const q = questions[index];
+    if (q.type === 'text') return;
+    const extra = field.querySelector('.preview-other');
+    const limit = vote && q.type === 'multiple' ? q.maxVotes : 0;
+    let radio;
+    field.onclick = event => {
+      const input = event.target;
+      if (!input.matches('input[type=checkbox], input[type=radio]')) return;
+      field.querySelector('.preview-limit')?.remove();
+      if (q.type === 'single' && q.required === false) {
+        if (radio === input) input.checked = false;
+        radio = input.checked ? input : null;
+      }
+      if (limit > 0 && input.checked && field.querySelectorAll(':checked').length > limit) {
+        input.checked = false;
+        const warning = document.createElement('p');
+        warning.className = 'preview-limit';
+        warning.setAttribute('role', 'status');
+        warning.textContent = choiceMessages[adminLang].full.replace('{0}', limit);
+        input.closest('label').after(warning);
+        warning.scrollIntoView({ block: 'nearest' });
+        return;
+      }
+      if (extra) {
+        extra.hidden = !Array.from(field.querySelectorAll(':checked')).some(el => isOther(q.options[el.value]));
+        if (extra.hidden) extra.value = '';
+        else if (input.checked && isOther(q.options[input.value])) extra.focus();
+      }
+    };
+  });
   dialog.querySelector('button').onclick = () => dialog.close();
-  dialog.onclose = () => dialog.replaceChildren();
+  dialog.onclose = () => { if (!dialog.open) dialog.replaceChildren(); };
   dialog.showModal();
+  dialog.scrollTop = 0;
 }
 
 function deleteQuestion(qi) { removeAt(window._editQuestions, qi); }
@@ -1584,7 +1656,15 @@ async function saveItem(id) {
   const responseLimit = Number($('responseLimit').value);
   if (!Number.isSafeInteger(responseLimit) || responseLimit < 0 || !$('responseLimit').checkValidity() ||
     !$('editIpLimit').checkValidity()) return showToast(t.invalidLimit);
-  if (!$('startsAt').checkValidity() || !$('endsAt').checkValidity()) return showToast(collectionLabels[adminLang].invalidSchedule);
+  // 部分浏览器允许五位年份，夏令时跳过的本地时刻也可能被自动改写。
+  for (const field of [$('startsAt'), $('endsAt')]) {
+    const value = field.value;
+    if (!field.checkValidity() || (value && (!Number.isFinite(Date.parse(value)) ||
+        localInputTime(value) !== value.slice(0, 16)))) {
+      field.focus();
+      return showToast(collectionLabels[adminLang].invalidDate);
+    }
+  }
   const original = allItems.find(i => i.id === id);
   const timeField = key => {
     const value = $(key).value;
@@ -1594,7 +1674,7 @@ async function saveItem(id) {
   };
   const startsAt = timeField('startsAt');
   const endsAt = timeField('endsAt');
-  if (startsAt && endsAt && startsAt >= endsAt) return showToast(collectionLabels[adminLang].invalidSchedule);
+  if (startsAt && endsAt && Date.parse(startsAt) >= Date.parse(endsAt)) return showToast(collectionLabels[adminLang].invalidSchedule);
   const questions = window._editQuestions;
   const pending = questions.findIndex(q => q.type !== 'text' && batchDrafts.get(q)?.text.trim());
   if (pending !== -1) {
